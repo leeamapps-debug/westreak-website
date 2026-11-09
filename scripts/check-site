@@ -15,6 +15,36 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://westreakapp.com"
 TBC = "to be confirmed before WeStreak launches"
 
+# The waiting list (W3). Words from WESTREAK-website-copy-waiting-list-2026-11-09.md. The form is the site's own
+# HTML (Way B) and posts to EmailOctopus from waitlist.js; the only outside host it may ever talk to is eomail5.com.
+WL_FORM_URL = "https://eomail5.com/form/2d277408-db74-11f1-9b02-7573fce5345f"
+WL_HOSTS = ["eomail5.com"]
+WL_HP_NAME = "hpc4b27b6e-eb38-11e9-be00-06b4694bee2a"  # the hidden anti-bot field the official form sends, always empty
+WL_SCRIPT = "waitlist.js"
+WL_HEADING = "Be first to know when WeStreak launches"
+WL_LINE = "Join the waiting list and get your first month of WeStreak Premium free when we launch. One plan covers you and your partner."
+WL_LABEL = "Email address"
+WL_TICK = "I'm 18 or over and happy for Leeam Applications to email me about WeStreak. I can unsubscribe at any time."
+WL_BUTTON = "Join the waiting list"
+WL_SUCCESS = "Thanks for joining. Check your inbox to confirm your email address."
+
+PRIVACY_WL = {
+    "toc": "The WeStreak waiting list",
+    "collect": "Waiting list. If you join the WeStreak waiting list on our website, your email address. See The WeStreak waiting list below.",
+    "why_old": "We do not send marketing. If we ever want to, we will ask first.",
+    "why_new": "We do not send marketing to people who use the app. The only marketing emails we send go to people who choose to join the WeStreak waiting list, as explained below.",
+    "notifications": "If you join the waiting list, we also send the emails described under The WeStreak waiting list.",
+    "section": [
+        "Before WeStreak launches, you can join our waiting list on westreakapp.com. If you do, we keep your email address, when you joined and confirmed, and the consent you gave. We use it only to email you about WeStreak: to tell you when it launches, with the store links and your free month of Premium, and to send occasional updates before then.",
+        "Reason: your consent, which you give by ticking the box and then confirming your email address from the email we send you. You can withdraw it at any time with the unsubscribe link in every email, or by emailing info@leeamapplications.com, and we will stop straight away.",
+        "Joining the waiting list does not create a WeStreak account, and we never add people who use the app to the list. Our waiting list emails do not track whether you open them or click their links.",
+        "EmailOctopus runs the list for us. It is a UK company and stores the list in the European Union.",
+    ],
+    "who_helps": "EmailOctopus runs our waiting list. It receives your email address and the emails we send you. EmailOctopus is based in the United Kingdom and stores the list in the European Union.",
+    "how_long": "The waiting list: until you unsubscribe, or until we close the list, whichever comes first. Then your address is deleted.",
+    "website": "westreakapp.com sets no cookies, has no analytics and no adverts. The waiting list form sends what you type straight to EmailOctopus and sets no cookies either. When you open an invite link",
+}
+
 PAGES = {
     "index.html": {
         "path": "/",
@@ -283,6 +313,165 @@ def css_vars(css, dark):
     return dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{6})\s*;", block))
 
 
+# ---------- the waiting list (W3) ----------
+
+def _sections_in_main(root):
+    mains = root.find_all("main")
+    if not mains:
+        return []
+    out = []
+    def walk_direct(n):
+        for c in n.children:
+            if isinstance(c, str):
+                continue
+            if c.tag == "section":
+                out.append(c)
+            elif c.tag == "div":
+                walk_direct(c)
+    walk_direct(mains[0])
+    return out
+
+
+def _label_for(root, el_id):
+    for l in root.find_all("label"):
+        if l.attrs.get("for") == el_id:
+            return norm(l.text())
+    return None
+
+
+def check_waiting_list(root, label):
+    """The home page's waiting list section (Way B: the site's own form)."""
+    sections = _sections_in_main(root)
+    hero = next((s for s in sections if "hero" in (s.attrs.get("class") or "").split()), None)
+    check(hero is not None, label + ": hero section found")
+    after = None
+    if hero is not None:
+        i = sections.index(hero)
+        after = sections[i + 1] if i + 1 < len(sections) else None
+    h2 = after.find_all("h2") if after is not None else []
+    wl_id = after.attrs.get("id") if after is not None else None
+    check(after is not None and len(h2) == 1 and norm(h2[0].text()) == WL_HEADING,
+          label + ": the section straight after the hero is headed " + WL_HEADING, norm(h2[0].text()) if h2 else "no section")
+    check(bool(wl_id) and after is not None and after.attrs.get("aria-labelledby") == h2[0].attrs.get("id") if h2 else False,
+          label + ": the waiting list section has an id and is labelled by its heading", str(wl_id))
+    hero_links = [a for a in (hero.find_all("a") if hero is not None else []) if norm(a.text()) == WL_BUTTON]
+    check(len(hero_links) == 1 and wl_id and hero_links[0].attrs.get("href") == "#" + wl_id,
+          label + ": the hero has one link reading " + WL_BUTTON + " that jumps to the section",
+          str([a.attrs.get("href") for a in hero_links]))
+    if after is None:
+        return
+    paras = [norm(p.text()) for p in after.find_all("p")]
+    check(WL_LINE in paras, label + ": the waiting list line matches the copy file", str(paras[:2]))
+    forms = after.find_all("form")
+    check(len(forms) == 1, label + ": the section holds exactly one form", str(len(forms)))
+    if not forms:
+        return
+    form = forms[0]
+    check(form.attrs.get("action") == WL_FORM_URL and (form.attrs.get("method") or "").lower() == "post",
+          label + ": the form posts to the EmailOctopus form address", str((form.attrs.get("action"), form.attrs.get("method"))))
+    inputs = form.find_all("input")
+    email = [i for i in inputs if i.attrs.get("type") == "email"]
+    check(len(email) == 1 and email[0].attrs.get("name") == "field_0" and "required" in email[0].attrs
+          and _label_for(form, email[0].attrs.get("id")) == WL_LABEL,
+          label + ": one required email field named field_0 with the visible label " + WL_LABEL,
+          str([(i.attrs.get("name"), _label_for(form, i.attrs.get("id"))) for i in email]))
+    tick = [i for i in inputs if i.attrs.get("type") == "checkbox"]
+    check(len(tick) == 1 and tick[0].attrs.get("name") == "consent" and tick[0].attrs.get("value") == "on"
+          and _label_for(form, tick[0].attrs.get("id")) == WL_TICK,
+          label + ": one tick box named consent whose label is the approved consent words",
+          str([(i.attrs.get("name"), _label_for(form, i.attrs.get("id"))) for i in tick]))
+    hp = [i for i in inputs if i.attrs.get("name") == WL_HP_NAME]
+    check(len(hp) == 1 and hp[0].attrs.get("type") == "text" and hp[0].attrs.get("tabindex") == "-1"
+          and hp[0].is_hidden() and "autocomplete" in hp[0].attrs,
+          label + ": the hidden anti-bot field the official form sends is present, hidden and out of the Tab order",
+          str([dict(i.attrs) for i in hp]))
+    other = [i.attrs.get("name") for i in inputs if i.attrs.get("name") not in ("field_0", "consent", WL_HP_NAME)]
+    check(not other, label + ": the form sends no other fields", str(other))
+    buttons = form.find_all("button")
+    check(len(buttons) == 1 and buttons[0].attrs.get("type") == "submit" and norm(buttons[0].text()) == WL_BUTTON,
+          label + ": one submit button named " + WL_BUTTON, str([norm(b.text()) for b in buttons]))
+    live = [n for n in after.walk() if n.attrs.get("role") == "status" or n.attrs.get("aria-live")]
+    check(len(live) >= 1 and all(n.attrs.get("aria-live") in ("polite", "assertive") or n.attrs.get("role") == "status" for n in live),
+          label + ": the section has a live region for the after-joining message and errors", str(len(live)))
+    live_ids = {n.attrs.get("id") for n in live}
+    described = [i for i in email + tick if set((i.attrs.get("aria-describedby") or "").split()) & live_ids]
+    check(len(described) == len(email + tick), label + ": the email field and tick box are described by the live region")
+    scripts = [s for s in root.find_all("script") if s.attrs.get("src") == "/" + WL_SCRIPT]
+    check(len(scripts) == 1 and "defer" in scripts[0].attrs, label + ": loads /" + WL_SCRIPT + " once, deferred")
+    js_path = os.path.join(ROOT, WL_SCRIPT)
+    check(os.path.isfile(js_path), WL_SCRIPT + " exists at the site root (published by GitHub Pages)")
+    if os.path.isfile(js_path):
+        js = read(WL_SCRIPT)
+        check(WL_SUCCESS in js, WL_SCRIPT + ": holds the after-joining message word for word")
+        check(all(x in js for x in ("field_0", WL_HP_NAME, "consent")), WL_SCRIPT + ": sends the same three fields as the official form")
+        check("credentials: \"omit\"" in js or "credentials:\"omit\"" in js, WL_SCRIPT + ": sends the request with credentials omitted")
+        check("preventDefault" in js and "checked" in js, WL_SCRIPT + ": stops the native submit and checks the tick box")
+
+
+def check_privacy_waiting_list(root, label):
+    """The approved waiting list changes on the privacy page, in their places."""
+    P = PRIVACY_WL
+    vis = norm(visible_text(root))
+    toc = [n for n in root.find_all("nav") if "toc" in (n.attrs.get("class") or "").split()]
+    items = [(norm(li.text()), (li.find_all("a") or [None])[0]) for li in toc[0].find_all("li")] if toc else []
+    names = [t for t, a in items]
+    idx = names.index(P["toc"]) if P["toc"] in names else -1
+    check(idx > 0 and names[idx - 1] == "Notifications and emails" and items[idx][1] is not None
+          and items[idx][1].attrs.get("href") == "#waiting-list",
+          label + ": contents list has The WeStreak waiting list straight after Notifications and emails, linking to #waiting-list",
+          str(names[max(0, idx - 1):idx + 1]))
+    sections = _sections_in_main(root)
+    by_id = {s.attrs.get("aria-labelledby"): s for s in sections}  # privacy sections are labelled by their h2 ids
+    notif = by_id.get("notifications")
+    wl = by_id.get("waiting-list")
+    check(notif is not None and wl is not None and sections.index(wl) == sections.index(notif) + 1,
+          label + ": the new section sits straight after Notifications and emails")
+    if wl is not None:
+        h2 = wl.find_all("h2")
+        check(len(h2) == 1 and norm(h2[0].text()) == P["toc"] and h2[0].attrs.get("id") == "waiting-list"
+              and wl.attrs.get("aria-labelledby") == "waiting-list",
+              label + ": the new section is headed The WeStreak waiting list with id waiting-list")
+        paras = [norm(p.text()) for p in wl.find_all("p")]
+        check(paras == P["section"], label + ": the new section's four paragraphs match the copy file word for word", str(paras)[:200])
+    else:
+        check(False, label + ": the new section is headed The WeStreak waiting list with id waiting-list")
+        check(False, label + ": the new section's four paragraphs match the copy file word for word")
+    # 2. What we collect, first list, after Messages to us
+    collect = by_id.get("what-we-collect")
+    ols = collect.find_all("ol") if collect is not None else []
+    first = [norm(li.text()) for li in ols[0].find_all("li")] if ols else []
+    msg_i = next((i for i, t in enumerate(first) if t.startswith("Messages to us.")), -1)
+    check(msg_i >= 0 and msg_i + 1 < len(first) and first[msg_i + 1] == P["collect"],
+          label + ": What we collect lists the waiting list item straight after Messages to us", str(first[msg_i + 1:msg_i + 2]))
+    # 3. Why we use your information
+    why = by_id.get("why")
+    why_text = norm(why.text()) if why is not None else ""
+    check(P["why_new"] in why_text and P["why_old"] not in vis,
+          label + ": the marketing sentence is replaced by the approved waiting list wording")
+    # 4. Notifications and emails
+    notif_paras = [norm(p.text()) for p in notif.find_all("p")] if notif is not None else []
+    check(len(notif_paras) == 3 and notif_paras[1].startswith("We send emails only for your account") and notif_paras[2] == P["notifications"],
+          label + ": Notifications and emails gains the waiting list line after the account emails paragraph", str(notif_paras[-1:]))
+    # 6. Who helps us
+    who = by_id.get("who-helps")
+    who_items = [norm(li.text()) for li in (who.find_all("ol")[0].find_all("li") if who is not None and who.find_all("ol") else [])]
+    r_i = next((i for i, t in enumerate(who_items) if t.startswith("Resend sends our emails")), -1)
+    check(r_i >= 0 and r_i + 1 < len(who_items) and who_items[r_i + 1] == P["who_helps"],
+          label + ": Who helps us run WeStreak lists EmailOctopus straight after Resend", str(who_items[r_i + 1:r_i + 2]))
+    # 7. How long we keep your information
+    hl = by_id.get("how-long")
+    hl_items = [norm(li.text()) for li in (hl.find_all("ol")[0].find_all("li") if hl is not None and hl.find_all("ol") else [])]
+    p_i = next((i for i, t in enumerate(hl_items) if t.startswith("The partner name you type during setup")), -1)
+    check(p_i >= 0 and p_i + 1 < len(hl_items) and hl_items[p_i + 1] == P["how_long"],
+          label + ": How long we keep your information lists the waiting list straight after the partner name", str(hl_items[p_i + 1:p_i + 2]))
+    # 8. Our website
+    web = by_id.get("website")
+    web_text = norm(web.text()) if web is not None else ""
+    check(P["website"] in web_text, label + ": Our website says the form sets no cookies either", web_text[:120])
+    # The effective date line is unchanged
+    check("Effective date: " + TBC in vis, label + ": the effective date line still says to be confirmed")
+
+
 # ---------- the checks ----------
 
 def main():
@@ -439,6 +628,25 @@ def main():
             ext.append("inline script uses cookies or network")
         check(not ext, label + ": no external requests, trackers or cookies", "; ".join(ext))
 
+        # Offsite addresses anywhere else (form actions, data attributes, meta content). Ordinary links a user clicks
+        # are fine. The one exception on the whole site: the waiting list form on the home page posts to EmailOctopus.
+        offsite = []
+        for n in root.walk():
+            for key, v in n.attrs.items():
+                if not isinstance(v, str) or not re.match(r"(https?:)?//", v):
+                    continue
+                if n.tag == "a" and key == "href":
+                    continue
+                if v.startswith(SITE + "/") or v == SITE:
+                    continue
+                if fname == "index.html" and n.tag == "form" and key == "action" and v == WL_FORM_URL:
+                    continue
+                offsite.append(n.tag + " " + key + "=" + v)
+        check(not offsite, label + ": the only offsite address is the waiting list form action on the home page", "; ".join(offsite))
+        page_scripts = [s.attrs.get("src") for s in root.find_all("script") if "src" in s.attrs]
+        bad_scripts = [s for s in page_scripts if not (s == "/" + WL_SCRIPT and fname == "index.html")]
+        check(not bad_scripts, label + ": the only script file is /" + WL_SCRIPT + " on the home page", str(bad_scripts))
+
         # square brackets and tbc spans
         brackets = []
         tbc_outside = []
@@ -457,6 +665,11 @@ def main():
                     tbc_outside.append(norm(txt)[:60])
         check(not brackets, label + ": no square brackets in visible text", "; ".join(brackets))
         check(not tbc_outside, label + ": every gap sits in a span with class tbc", "; ".join(tbc_outside))
+
+        if fname == "index.html":
+            check_waiting_list(root, label)
+        if fname == "privacy.html":
+            check_privacy_waiting_list(root, label)
 
         # JSON-LD
         ld_blocks = [s for s in root.find_all("script") if s.attrs.get("type") == "application/ld+json"]
@@ -517,6 +730,19 @@ def main():
             if ph.lower() in content.lower():
                 hits.append(fname + ": " + ph)
     check(not hits, "none of the forbidden phrases appear anywhere", "; ".join(hits))
+
+    # script files published from the root
+    js_files = sorted(f for f in os.listdir(ROOT) if f.endswith(".js") or f.endswith(".mjs"))
+    check(js_files == [WL_SCRIPT], "the only script file at the site root is " + WL_SCRIPT, str(js_files))
+    for jf in js_files:
+        js = read(jf)
+        bad = [w for w in ("document.cookie", "localStorage", "sessionStorage", "indexedDB", "navigator.sendBeacon") if w in js]
+        check(not bad, jf + ": uses no cookies or browser storage", str(bad))
+        if jf != WL_SCRIPT:
+            check("fetch(" not in js and "XMLHttpRequest" not in js, jf + ": makes no network requests")
+        urls = re.findall(r"https?://[^\s'\"]+", js)
+        strange = [u for u in urls if u != WL_FORM_URL]
+        check(not strange, jf + ": names no address other than the EmailOctopus form", str(strange))
 
     # llms.txt
     if os.path.isfile(os.path.join(ROOT, "llms.txt")):

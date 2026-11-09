@@ -1,13 +1,38 @@
 SHOT  home-375-light.png (status 200)
 PASS  home at 375 light: no sideways scrolling
+PASS  home at 375 light: waiting list section and form are on the page
+PASS  home at 375 light: waiting list section has no sideways scroll
+PASS  home at 375 light: Join the waiting list button is fully visible
+PASS  home at 375 light: consent tick box is fully visible
+PASS  home at 375 light: the browser holds no cookies for any domain
+PASS  home at 375 light: localStorage and sessionStorage are empty
 SHOT  home-1280-light.png (status 200)
 PASS  home at 1280 light: no sideways scrolling
+PASS  home at 1280 light: waiting list section and form are on the page
+PASS  home at 1280 light: waiting list section has no sideways scroll
+PASS  home at 1280 light: Join the waiting list button is fully visible
+PASS  home at 1280 light: consent tick box is fully visible
+PASS  home at 1280 light: the browser holds no cookies for any domain
+PASS  home at 1280 light: localStorage and sessionStorage are empty
 SHOT  home-375-dark.png (status 200)
 PASS  home at 375 dark: no sideways scrolling
+PASS  home at 375 dark: waiting list section and form are on the page
+PASS  home at 375 dark: waiting list section has no sideways scroll
+PASS  home at 375 dark: Join the waiting list button is fully visible
+PASS  home at 375 dark: consent tick box is fully visible
+PASS  home at 375 dark: the browser holds no cookies for any domain
+PASS  home at 375 dark: localStorage and sessionStorage are empty
 SHOT  home-1280-dark.png (status 200)
 PASS  home at 1280 dark: no sideways scrolling
+PASS  home at 1280 dark: waiting list section and form are on the page
+PASS  home at 1280 dark: waiting list section has no sideways scroll
+PASS  home at 1280 dark: Join the waiting list button is fully visible
+PASS  home at 1280 dark: consent tick box is fully visible
+PASS  home at 1280 dark: the browser holds no cookies for any domain
+PASS  home at 1280 dark: localStorage and sessionStorage are empty
 PASS  home at 320: no sideways scrolling
-PASS  home: axe-core finds no violations (39 rules passed, 0 needing manual review: none)
+PASS  home: the waiting list form is rendered before axe-core runs
+PASS  home: axe-core finds no violations (46 rules passed, 0 needing manual review: none)
 TREE  home
   [header]
       - banner:
@@ -28,6 +53,9 @@ TREE  home
         - list:
           - listitem: Coming soon to the App Store.
           - listitem: Coming soon to Google Play.
+        - paragraph:
+          - link "Join the waiting list":
+            - /url: "#waiting-list"
   [pricing]
       - region "Pricing":
         - heading "Pricing" [level=2]
@@ -245,6 +273,10 @@ TREE  invite
       - paragraph: Invites last 14 days. If yours has run out, ask your partner to send a new one.
 SHOT  home-1280-zoom200-light.png
 PASS  home at 200 percent zoom: no sideways scrolling
+PASS  home at 200 percent zoom: waiting list section and form are on the page
+PASS  home at 200 percent zoom: waiting list section has no sideways scroll
+PASS  home at 200 percent zoom: Join the waiting list button is fully visible
+PASS  home at 200 percent zoom: consent tick box is fully visible
 PASS  invite address is served by 404.html with status 404
 PASS  invite page title is You're Invited to WeStreak
 PASS  invite content is shown
@@ -263,16 +295,22 @@ TAB   home page keyboard order:
       2. a "WeStreak" href=/ focusRing=true size=151x48
       3. a "Home" href=/ focusRing=true size=80x48
       4. a "Support" href=/support focusRing=true size=97x48
-      5. a "Privacy policy" href=/privacy focusRing=true size=128x48
-      6. a "Terms of use" href=/terms focusRing=true size=121x48
-      7. a "Support" href=/support focusRing=true size=80x48
-      8. a "Delete account" href=/delete-account focusRing=true size=137x48
-      9. a "Leeam Applications" href=https://leeamapplications.com focusRing=true size=174x48
-      10. a "info@leeamapplications.com" href=mailto:info@leeamapplications.com focusRing=true size=248x48
-      11. body
+      5. a "Join the waiting list" href=#waiting-list focusRing=true size=207x52
+      6. input "" href= focusRing=true size=576x52
+      7. input "" href= focusRing=true size=48x48
+      8. button "Join the waiting list" href= focusRing=true size=207x52
+      9. a "EmailOctopus" href=https://emailoctopus.com focusRing=true size=107x48
+      10. a "Privacy policy" href=/privacy focusRing=true size=128x48
+      11. a "Terms of use" href=/terms focusRing=true size=121x48
+      12. a "Support" href=/support focusRing=true size=80x48
+      13. a "Delete account" href=/delete-account focusRing=true size=137x48
+      14. a "Leeam Applications" href=https://leeamapplications.com focusRing=true size=174x48
+      15. a "info@leeamapplications.com" href=mailto:info@leeamapplications.com focusRing=true size=248x48
+      16. body
 PASS  first Tab stop is the skip link
 PASS  every Tab stop shows a visible focus ring
 PASS  every link and button in the Tab order is at least 48 by 48
-PASS  no request left the local server (no fonts, trackers or CDNs)
+PASS  no request left the local server from any page but the home page (no fonts, trackers or CDNs)
+PASS  home page: the only outside requests are to eomail5.com (seen: none)
 
 RESULT: PASS (0 failed)

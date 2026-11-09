@@ -16,6 +16,8 @@ const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const OUT = join(ROOT, "checks");
 const PORT = 8788;
 const BASE = "http://127.0.0.1:" + PORT;
+// The waiting list form on the home page (W3). The only outside hosts any page may ever ask for, and only the home page.
+const WAITLIST_HOSTS = ["eomail5.com"];
 const PAGES = [
   { name: "home", path: "/" },
   { name: "support", path: "/support" },
@@ -45,14 +47,40 @@ await new Promise((res, rej) => {
 });
 
 const browser = await chromium.launch();
-const externalRequests = [];
+const externalRequests = []; // { page, url, host }
 const axeSource = await readFile(join(ROOT, "node_modules", "axe-core", "axe.min.js"), "utf8");
 
-async function newPage(opts) {
+async function newPage(opts, pageName = "other") {
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"], ...opts });
   const page = await context.newPage();
-  page.on("request", (r) => { if (!r.url().startsWith(BASE)) externalRequests.push(r.url()); });
+  page.on("request", (r) => { if (!r.url().startsWith(BASE)) externalRequests.push({ page: pageName, url: r.url(), host: new URL(r.url()).host }); });
   return { context, page };
+}
+
+// The waiting list section: present, no sideways scroll of its own, and its button and tick box fully inside the viewport.
+async function checkWaitlistFits(page, width, label) {
+  const r = await page.evaluate(() => {
+    const s = document.getElementById("waiting-list");
+    if (!s) return null;
+    const btn = s.querySelector("button[type=submit]");
+    const box = s.querySelector("input[type=checkbox]");
+    const rect = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, width: b.width, height: b.height, visible: !!(e.offsetWidth || e.offsetHeight) }; };
+    return { scrollWidth: s.scrollWidth, clientWidth: s.clientWidth, form: !!s.querySelector("form"), btn: rect(btn), box: rect(box) };
+  });
+  check(r !== null && r.form, `${label}: waiting list section and form are on the page`);
+  if (!r) return;
+  check(r.scrollWidth <= r.clientWidth, `${label}: waiting list section has no sideways scroll`, `scrollWidth ${r.scrollWidth} clientWidth ${r.clientWidth}`);
+  const inside = (b) => b && b.visible && b.left >= 0 && b.right <= width && b.width > 0 && b.height > 0;
+  check(inside(r.btn), `${label}: Join the waiting list button is fully visible`, JSON.stringify(r.btn));
+  check(inside(r.box), `${label}: consent tick box is fully visible`, JSON.stringify(r.box));
+}
+
+// No cookie for any domain and nothing in the page's storage.
+async function checkNoCookiesOrStorage(context, page, label) {
+  const cookies = await context.cookies();
+  check(cookies.length === 0, `${label}: the browser holds no cookies for any domain`, JSON.stringify(cookies.map((c) => c.domain + " " + c.name)));
+  const st = await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }));
+  check(st.local === 0 && st.session === 0, `${label}: localStorage and sessionStorage are empty`, JSON.stringify(st));
 }
 
 try {
@@ -60,20 +88,24 @@ try {
   for (const p of PAGES) {
     for (const scheme of ["light", "dark"]) {
       for (const width of [375, 1280]) {
-        const { context, page } = await newPage({ viewport: { width, height: width === 375 ? 812 : 900 }, colorScheme: scheme });
+        const { context, page } = await newPage({ viewport: { width, height: width === 375 ? 812 : 900 }, colorScheme: scheme }, p.name);
         const resp = await page.goto(BASE + p.path, { waitUntil: "networkidle" });
         const file = `${p.name}-${width}-${scheme}.png`;
         await page.screenshot({ path: join(OUT, file), fullPage: true });
         log("SHOT  " + file + " (status " + resp.status() + ")");
         const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
         check(scrollW <= width, `${p.name} at ${width} ${scheme}: no sideways scrolling`, `scrollWidth ${scrollW}`);
+        if (p.name === "home") {
+          await checkWaitlistFits(page, width, `home at ${width} ${scheme}`);
+          await checkNoCookiesOrStorage(context, page, `home at ${width} ${scheme}`);
+        }
         await context.close();
       }
     }
 
     // 320 wide, light only: the narrowest phone
     {
-      const { context, page } = await newPage({ viewport: { width: 320, height: 640 } });
+      const { context, page } = await newPage({ viewport: { width: 320, height: 640 } }, p.name);
       await page.goto(BASE + p.path, { waitUntil: "networkidle" });
       const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
       check(scrollW <= 320, `${p.name} at 320: no sideways scrolling`, `scrollWidth ${scrollW}`);
@@ -82,8 +114,9 @@ try {
 
     // axe-core, 1280 light
     {
-      const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } });
+      const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } }, p.name);
       await page.goto(BASE + p.path, { waitUntil: "networkidle" });
+      if (p.name === "home") check(await page.locator("#waiting-list form").count() === 1, "home: the waiting list form is rendered before axe-core runs");
       await page.addScriptTag({ content: axeSource });
       const result = await page.evaluate(async () => {
         const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
@@ -116,12 +149,13 @@ try {
 
   // 3. home page at 200 percent zoom (a 1280 window at 200 percent is 640 CSS pixels wide, drawn at scale 2)
   {
-    const { context, page } = await newPage({ viewport: { width: 640, height: 450 }, deviceScaleFactor: 2 });
+    const { context, page } = await newPage({ viewport: { width: 640, height: 450 }, deviceScaleFactor: 2 }, "home");
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await page.screenshot({ path: join(OUT, "home-1280-zoom200-light.png"), fullPage: true });
     log("SHOT  home-1280-zoom200-light.png");
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
     check(scrollW <= 640, "home at 200 percent zoom: no sideways scrolling", `scrollWidth ${scrollW}`);
+    await checkWaitlistFits(page, 640, "home at 200 percent zoom");
     await context.close();
   }
 
@@ -171,7 +205,7 @@ try {
 
   // 6. keyboard order on the home page
   {
-    const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } });
+    const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } }, "home");
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     const order = [];
     for (let i = 0; i < 20; i++) {
@@ -196,8 +230,12 @@ try {
     await context.close();
   }
 
-  // 7. no external requests at all
-  check(externalRequests.length === 0, "no request left the local server (no fonts, trackers or CDNs)", [...new Set(externalRequests)].join(", "));
+  // 7. no external requests, except that the home page may talk to EmailOctopus for the waiting list
+  const offHome = externalRequests.filter((r) => r.page !== "home");
+  check(offHome.length === 0, "no request left the local server from any page but the home page (no fonts, trackers or CDNs)", [...new Set(offHome.map((r) => r.page + ": " + r.url))].join(", "));
+  const homeOut = externalRequests.filter((r) => r.page === "home");
+  const homeBad = homeOut.filter((r) => !WAITLIST_HOSTS.includes(r.host));
+  check(homeBad.length === 0, `home page: the only outside requests are to ${WAITLIST_HOSTS.join(", ")} (seen: ${[...new Set(homeOut.map((r) => r.host))].join(", ") || "none"})`, [...new Set(homeBad.map((r) => r.url))].join(", "));
 } finally {
   await browser.close();
   server.kill();

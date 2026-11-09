@@ -99,6 +99,7 @@
           <li>Coming soon to the App Store.</li>
           <li>Coming soon to Google Play.</li>
         </ul>
+        <p class="hero-cta"><a class="button" href="#waiting-list">Join the waiting list</a></p>
       </div>
       <!-- Decorative: a week of habits for two people, drawn in HTML and CSS. Hidden from screen readers; nothing on the page relies on it. -->
       <div class="grid-card" aria-hidden="true">
@@ -130,6 +131,32 @@
           <span class="n">12</span><span class="lbl">days together</span>
         </div>
       </div>
+    </section>
+
+    <!-- The waiting list (W3). The site's own form, in the site's own HTML and CSS. waitlist.js sends it to EmailOctopus
+         from the page, with no cookies and no browser storage; without JavaScript the browser posts it there itself. -->
+    <section class="waiting-list" id="waiting-list" aria-labelledby="waiting-list-heading">
+      <h2 id="waiting-list-heading">Be first to know when WeStreak launches</h2>
+      <p class="lede">Join the waiting list and get your first month of WeStreak Premium free when we launch. One plan covers you and your partner.</p>
+      <form id="waiting-list-form" class="waitlist-form" action="https://eomail5.com/form/2d277408-db74-11f1-9b02-7573fce5345f" method="post">
+        <div class="waitlist-fields">
+          <div class="field">
+            <label for="waitlist-email">Email address</label>
+            <input id="waitlist-email" name="field_0" type="email" autocomplete="email" required aria-required="true" aria-describedby="waitlist-status">
+          </div>
+          <!-- The hidden anti-bot field the EmailOctopus form sends. It stays empty; a form that fills it in is turned away. -->
+          <div class="waitlist-hp" hidden aria-hidden="true">
+            <input type="text" name="hpc4b27b6e-eb38-11e9-be00-06b4694bee2a" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="consent">
+            <input id="waitlist-consent" name="consent" type="checkbox" value="on" required aria-required="true" aria-describedby="waitlist-status">
+            <label for="waitlist-consent">I'm 18 or over and happy for Leeam Applications to email me about WeStreak. I can unsubscribe at any time.</label>
+          </div>
+          <button type="submit" class="button">Join the waiting list</button>
+        </div>
+        <p id="waitlist-status" class="status" role="status" aria-live="polite" tabindex="-1"></p>
+      </form>
+      <p class="powered">Powered by <a href="https://emailoctopus.com">EmailOctopus</a></p>
     </section>
 
     <!-- Store screenshots go here once they exist: a section with an h2 and a row of phone screenshots, each with an alt that says what the screen shows. -->
@@ -196,6 +223,8 @@
 
   </div>
 </main>
+
+<script src="/waitlist.js" defer></script>
 
 <footer class="site-footer">
   <div class="wrap">
