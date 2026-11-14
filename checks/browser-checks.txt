@@ -65,7 +65,7 @@ TREE  home
             - paragraph: Track up to three habits on your own. You can pair for free too, and see your shared side as a preview.
           - listitem:
             - heading "Premium." [level=3]
-            - paragraph: £6.99 a month, with a free week the first time, or £49.99 a year. In the United States, $6.99 a month or $49.99 a year. One plan covers you and your partner, so only one of you pays. Premium opens the shared grid and streak, saves, breaks, nudges and cheers, the weekly recap and milestones, more habits, and six more grid colours.
+            - paragraph: £6.99 a month, with a free week the first time, or £49.99 a year. In the United States, $6.99 a month or $49.99 a year. One plan covers you and your partner, so only one of you pays. Premium opens the shared grid and streak, saves, breaks, nudges and cheers, the weekly recap and milestones, rewards and sealed promises, more habits, and six more grid colours.
         - paragraph: Cancel any time in your App Store or Google Play settings.
   [first question]
       - heading "Do we both need to pay?" [level=3]

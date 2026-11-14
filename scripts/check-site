@@ -472,6 +472,165 @@ def check_privacy_waiting_list(root, label):
     check("Effective date: " + TBC in vis, label + ": the effective date line still says to be confirmed")
 
 
+# ---------- nudges that name habits, sealed promises and rewards (W4) ----------
+# Words from WESTREAK-website-copy-privacy-rewards-2026-11-14.md (seven privacy changes) and
+# WESTREAK-website-copy-other-pages-2026-11-14.md (nine changes to the home, terms and delete account pages and llms.txt).
+
+W4_PRIVACY = {
+    "pair_old": "Pair information. Who you are paired with, when the pair formed, your shared streak, pair days, streak saves, milestones, weekly recaps, and the nudges and cheers you send and receive. Nudges and cheers are fixed, one-tap messages; there is no free-text chat.",
+    "pair": "Pair information. Who you are paired with, when the pair formed, your shared streak, pair days, streak saves, rekindles, milestones, rewards and achievements, weekly recaps, and the nudges and cheers you send and receive. Nudges and cheers are one-tap messages with fixed wording; there is no free-text chat.",
+    "promises": "Sealed promises. If your pair has Premium, you can choose to write your partner a short promise of a real-life treat, up to 100 characters, to be opened in the reward chest at 30, 100 or 365 paired days. It stays sealed: your partner cannot see it until that chest opens, and once it opens it cannot be changed. Promises are never put in a notification, and never go into our logs, crash reports or analytics.",
+    "partner_old": "and the nudges and cheers you send them.",
+    "partner": "the nudges and cheers you send them; and any sealed promise you write for them, once the chest it is in opens.",
+    "health": "A nudge from your partner names the habits you still have left that day, so a health habit's title can appear on your lock screen. If you would rather it did not, you can switch off Nudges in WeStreak's Settings, or hide notification previews in your phone's settings.",
+    "why_old": "To store your habits and ticks, run streaks, saves, breaks, milestones and weekly recaps,",
+    "why": "To store your habits and ticks, run streaks, saves, rekindles, breaks, milestones, rewards, sealed promises and weekly recaps,",
+    "notif_old": "Nudges, cheers, recaps and plan reminders travel through Expo and then Apple's or Google's notification service; they can include your partner's first name, but never your habit titles.",
+    "notif": "Nudges, cheers, recaps, reward alerts and plan reminders travel through Expo and then Apple's or Google's notification service. They can include your partner's first name. A nudge also names the habits you still have left that day, using the titles you typed, so those titles pass through Expo and Apple's or Google's notification service and can show on your lock screen. Sealed promises are never put in a notification.",
+    "never": "but never your habit titles",
+    "keep": "Sealed promises: kept with your pair's information, except that a promise is deleted straight away if the person who wrote it deletes their account.",
+}
+
+W4_OTHER = {
+    "home_nudges_old": "Nudges are limited to three per habit a day, so nobody feels hassled.",
+    "home_nudges": "Each of you can send up to three nudges a day, so nobody feels hassled.",
+    "premium_old": "the weekly recap and milestones,",
+    "premium": "the weekly recap and milestones, rewards and sealed promises,",
+    "terms_partner_old": "and the nudges and cheers you send.",
+    "terms_partner": "the nudges and cheers you send, and any sealed promise you write for them, once the chest it is in opens.",
+    "terms_nudges_old": "Nudges are limited to three per habit per day, so nobody is overwhelmed.",
+    "terms_nudges": "Each of you can send up to three nudges a day, so nobody is overwhelmed.",
+    "terms_titles_old": "write habit titles that are",
+    "terms_titles": "write habit titles or sealed promises that are",
+    "delete_old": "the nudges and cheers you sent and received;",
+    "delete": "the nudges and cheers you sent and received; the sealed promises you wrote;",
+    "llms_nudges_old": "limited to three nudges per habit per day",
+    "llms_nudges": "limited to three nudges a day",
+    "llms_recap_old": "a weekly recap and milestones;",
+    "llms_recap": "a weekly recap and milestones; rewards with Premium, including reward chests at 30, 100 and 365 paired days and sealed promises from your partner;",
+}
+# Four of the new passages begin with the words they replace, so "the old passage is gone" is judged with the
+# words that used to follow it straight away.
+W4_OLD_IN_PLACE = {
+    "premium": W4_OTHER["premium_old"] + " more habits",
+    "delete": W4_OTHER["delete_old"] + " your invite codes",
+    "llms_recap": W4_OTHER["llms_recap_old"] + " private habits",
+}
+W4_PER_HABIT = "per habit"
+
+
+def _section(root, labelled_by):
+    return next((s for s in _sections_in_main(root) if s.attrs.get("aria-labelledby") == labelled_by), None)
+
+
+def _paras(section):
+    return [norm(p.text()) for p in section.find_all("p")] if section is not None else []
+
+
+def _list_items(section, which=0, tag="ol"):
+    lists = section.find_all(tag) if section is not None else []
+    return [norm(li.text()) for li in lists[which].find_all("li")] if len(lists) > which else []
+
+
+def check_privacy_w4(root, html, label):
+    """The seven approved privacy changes for nudges that name habits, sealed promises and rewards, in their places."""
+    P = W4_PRIVACY
+    vis = norm(visible_text(root))
+    # 1 and 2. What we collect, Information created as you use WeStreak (the second list)
+    created = _list_items(_section(root, "what-we-collect"), 1)
+    pair_i = next((i for i, t in enumerate(created) if t.startswith("Pair information.")), -1)
+    check(pair_i >= 0 and created[pair_i] == P["pair"] and vis.count(P["pair"]) == 1,
+          label + ": W4 privacy 1, the Pair information item reads as approved", str(created[pair_i:pair_i + 1])[:200])
+    check(P["pair_old"] not in vis, label + ": W4 privacy 1, the old Pair information item is gone")
+    check(pair_i >= 0 and pair_i + 1 < len(created) and created[pair_i + 1] == P["promises"] and vis.count(P["promises"]) == 1,
+          label + ": W4 privacy 2, the Sealed promises item sits straight after Pair information", str(created[pair_i + 1:pair_i + 2])[:200])
+    # 3. What your partner can see, first paragraph
+    partner = _paras(_section(root, "partner-can-see"))
+    check(bool(partner) and partner[0].endswith("milestones and weekly recap; " + P["partner"]) and vis.count(P["partner"]) == 1,
+          label + ": W4 privacy 3, What your partner can see ends its first paragraph with the sealed promise words", str(partner[:1])[-200:])
+    check(P["partner_old"] not in vis, label + ": W4 privacy 3, the old ending of that paragraph is gone")
+    # 4. A note on habits about your health, at the end of the paragraph
+    health = _paras(_section(root, "health"))
+    check(len(health) == 1 and health[0].endswith("or use a title only you understand. " + P["health"]) and vis.count(P["health"]) == 1,
+          label + ": W4 privacy 4, the health note ends with the lock screen sentences", str(health)[-200:])
+    # 5. Why we use your information, second item
+    why = _list_items(_section(root, "why"))
+    check(len(why) > 1 and why[1].startswith(P["why"] + " and send the reminders") and vis.count(P["why"]) == 1,
+          label + ": W4 privacy 5, the second reason lists rekindles, rewards and sealed promises", str(why[1:2])[:200])
+    check(P["why_old"] not in vis, label + ": W4 privacy 5, the old start of the second reason is gone")
+    # 6. Notifications and emails, first paragraph
+    notif = _paras(_section(root, "notifications"))
+    check(bool(notif) and notif[0].endswith("Habit reminders are set up on your phone itself. " + P["notif"]) and vis.count(P["notif"]) == 1,
+          label + ": W4 privacy 6, Notifications and emails says a nudge names the habits left that day", str(notif[:1])[-200:])
+    check(P["notif_old"] not in vis, label + ": W4 privacy 6, the old notification sentence is gone")
+    check(P["never"] not in vis and P["never"] not in html, label + ": W4, the page no longer says " + P["never"])
+    # 7. How long we keep your information, straight after the ended pair item
+    keep = _list_items(_section(root, "how-long"))
+    e_i = next((i for i, t in enumerate(keep) if t.startswith("Information from a pair that has ended")), -1)
+    check(e_i >= 0 and e_i + 1 < len(keep) and keep[e_i + 1] == P["keep"] and vis.count(P["keep"]) == 1,
+          label + ": W4 privacy 7, How long we keep your information lists Sealed promises straight after the ended pair", str(keep[e_i + 1:e_i + 2])[:200])
+
+
+def check_w4_home(root, label):
+    O = W4_OTHER
+    vis = norm(visible_text(root))
+    get = _section(root, "get-heading")
+    nudge = [norm(p.text()) for li in (get.find_all("li") if get is not None else [])
+             if [norm(h.text()) for h in li.find_all("h3")] == ["Nudges and cheers."] for p in li.find_all("p")]
+    check(nudge == ["One tap sends your partner a friendly nudge or a cheer. " + O["home_nudges"] + " There is no chat to keep up with."]
+          and vis.count(O["home_nudges"]) == 1,
+          label + ": W4 other 1, Nudges and cheers says each of you can send up to three nudges a day", str(nudge)[:200])
+    check(O["home_nudges_old"] not in vis, label + ": W4 other 1, the old nudge limit sentence is gone")
+    pricing = _section(root, "pricing-heading")
+    prem = [norm(p.text()) for li in (pricing.find_all("li") if pricing is not None else [])
+            if "premium" in (li.attrs.get("class") or "").split() for p in li.find_all("p")]
+    check(len(prem) == 1 and (O["premium"] + " more habits, and six more grid colours.") in prem[0] and vis.count(O["premium"]) == 1,
+          label + ": W4 other 2, Premium lists rewards and sealed promises after the weekly recap and milestones", str(prem)[-200:])
+    check(W4_OLD_IN_PLACE["premium"] not in vis, label + ": W4 other 2, the old Premium list is gone")
+
+
+def check_w4_terms(root, label):
+    O = W4_OTHER
+    vis = norm(visible_text(root))
+    pairing = _list_items(_section(root, "pairing"))
+    check(len(pairing) > 1 and ("milestones and weekly recap, " + O["terms_partner"] + " Habits you keep just for yourself stay private.") in pairing[1]
+          and vis.count(O["terms_partner"]) == 1,
+          label + ": W4 other 3, what your partner can see includes a sealed promise once its chest opens", str(pairing[1:2])[:300])
+    check(O["terms_partner_old"] not in vis, label + ": W4 other 3, the old ending of that sentence is gone")
+    check(len(pairing) > 2 and pairing[2] == O["terms_nudges"] and vis.count(O["terms_nudges"]) == 1,
+          label + ": W4 other 4, the nudge limit is three a day for each of you", str(pairing[2:3])[:200])
+    check(O["terms_nudges_old"] not in vis, label + ": W4 other 4, the old nudge limit sentence is gone")
+    fp = _paras(_section(root, "free-and-premium"))
+    check(len(fp) > 1 and fp[1].startswith("Premium:") and (O["premium"] + " more habits, and six more grid colours.") in fp[1]
+          and vis.count(O["premium"]) == 1,
+          label + ": W4 other 5, Premium lists rewards and sealed promises after the weekly recap and milestones", str(fp[1:2])[:200])
+    check(W4_OLD_IN_PLACE["premium"] not in vis, label + ": W4 other 5, the old Premium list is gone")
+    use = _list_items(_section(root, "acceptable-use"))
+    check(bool(use) and use[0].startswith(O["terms_titles"] + " unlawful") and vis.count(O["terms_titles"]) == 1,
+          label + ": W4 other 6, Please do not covers habit titles or sealed promises", str(use[:1])[:200])
+    check(O["terms_titles_old"] not in vis, label + ": W4 other 6, the old first item is gone")
+
+
+def check_w4_delete(root, label):
+    O = W4_OTHER
+    vis = norm(visible_text(root))
+    removed = _paras(_section(root, "what-delete-heading"))
+    check(len(removed) == 1 and ("breaks and grid colour; " + O["delete"] + " your invite codes and links") in removed[0]
+          and vis.count(O["delete"]) == 1,
+          label + ": W4 other 7, What we delete lists the sealed promises you wrote after the nudges and cheers", str(removed)[:300])
+    check(W4_OLD_IN_PLACE["delete"] not in vis, label + ": W4 other 7, the old list without sealed promises is gone")
+
+
+def check_w4_llms(llms):
+    O = W4_OTHER
+    check(llms.count(O["llms_nudges"]) == 1 and ("with fixed wording, " + O["llms_nudges"] + ", and no chat;") in llms,
+          "llms.txt: W4 other 8, nudges are limited to three nudges a day")
+    check(O["llms_nudges_old"] not in llms, "llms.txt: W4 other 8, the old nudge limit is gone")
+    check(llms.count(O["llms_recap"]) == 1 and (O["llms_recap"] + " private habits that the partner never sees;") in llms,
+          "llms.txt: W4 other 9, rewards with Premium follow the weekly recap and milestones")
+    check(W4_OLD_IN_PLACE["llms_recap"] not in llms, "llms.txt: W4 other 9, the old list without rewards is gone")
+
+
 # ---------- the checks ----------
 
 def main():
@@ -670,6 +829,13 @@ def main():
             check_waiting_list(root, label)
         if fname == "privacy.html":
             check_privacy_waiting_list(root, label)
+            check_privacy_w4(root, html, label)
+        if fname == "index.html":
+            check_w4_home(root, label)
+        if fname == "terms.html":
+            check_w4_terms(root, label)
+        if fname == "delete-account.html":
+            check_w4_delete(root, label)
 
         # JSON-LD
         ld_blocks = [s for s in root.find_all("script") if s.attrs.get("type") == "application/ld+json"]
@@ -749,8 +915,13 @@ def main():
         llms = read("llms.txt")
         check("[" not in llms and "]" not in llms, "llms.txt has no square brackets")
         check(llms.startswith("WeStreak: Habit Tracker for 2"), "llms.txt starts with the app name")
+        check_w4_llms(llms)
     else:
         check(False, "llms.txt exists")
+        llms = ""
+    # W4: the nudge limit is three a day for each person, so the words "per habit" appear nowhere
+    per_habit = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if W4_PER_HABIT in content.lower()]
+    check(not per_habit, "W4: no page and no llms.txt contains the words " + W4_PER_HABIT, ", ".join(per_habit))
 
     # sitemap and robots
     if os.path.isfile(os.path.join(ROOT, "sitemap.xml")):
