@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { resolve, join } from "node:path";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= "0";
-const { chromium } = await import("playwright");
+const { chromium, devices } = await import("playwright");
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const OUT = join(ROOT, "checks");
@@ -191,6 +191,196 @@ try {
     await page.goto(BASE + "/invite/Ab3dEf6hIj9kLm2n");
     check(await page.locator("#not-found").isVisible() && !(await page.locator("#invite").isVisible()), "without JavaScript the not-found content shows");
     await context.close();
+  }
+
+  // 4b. the get-the-app invite page (W5): three steps, the copy button inside step 1, and one launch-day switch
+  // per store. The page is published with both stores off. To test the switch without changing the page, the test
+  // serves its own copy of 404.html through page.route with the STORE_LIVE values flipped.
+  {
+    const INVITE = "/invite/Ab3dEf6hIj9kLm2n";
+    const SOON_BOTH = "Coming soon to the App Store and Google Play.";
+    const STORE = {
+      appStore: { alt: "Download on the App Store", href: "https://apps.apple.com/app/id6823546023", soon: "Coming soon to the App Store." },
+      googlePlay: { alt: "Get it on Google Play", href: "https://play.google.com/store/apps/details?id=com.westreak.app", soon: "Coming soon to Google Play." },
+    };
+    const STEP1 = "Copy your invite link, so it's ready when WeStreak opens.";
+    const STEP2 = "Get WeStreak.";
+    const STEP3 = "Open WeStreak, tap I have an invite code or link, and paste the link. Or type the six-character code your partner sent you.";
+    const DEVICES = {
+      iPhone: { ...devices["iPhone 13"] },
+      Android: { ...devices["Pixel 5"] },
+      desktop: { viewport: { width: 1280, height: 900 } },
+    };
+
+    async function openInvite(deviceOpts, live, initScript) {
+      const { context, page } = await newPage(deviceOpts, "invite");
+      if (initScript) await page.addInitScript(initScript);
+      let flippedOk = true;
+      if (live) {
+        let html = await readFile(join(ROOT, "404.html"), "utf8");
+        for (const key of Object.keys(STORE)) {
+          if (!live[key]) continue;
+          const next = html.replace(new RegExp("(\\b" + key + "\\s*:\\s*)false\\b"), "$1true");
+          if (next === html) flippedOk = false;
+          html = next;
+        }
+        await page.route((url) => url.pathname === INVITE, (route) => route.fulfill({ status: 404, contentType: "text/html; charset=utf-8", body: html }));
+      }
+      await page.goto(BASE + INVITE, { waitUntil: "networkidle" });
+      return { context, page, flippedOk };
+    }
+
+    async function readInvite(page) {
+      return page.evaluate(() => {
+        const norm = (s) => s.replace(/\s+/g, " ").trim();
+        const steps = [...document.querySelectorAll("#invite > ol > li")];
+        const status = document.getElementById("copy-status");
+        const button = document.getElementById("copy-link");
+        const imgs = [...document.querySelectorAll("#invite a img")];
+        const shown = imgs.filter((i) => i.getClientRects().length > 0);
+        const firstPara = steps[0] ? steps[0].querySelector("p") : null;
+        return {
+          count: steps.length,
+          step1: firstPara ? norm(firstPara.innerText) : "",
+          step2: steps[1] ? norm(steps[1].innerText) : "",
+          step3: steps[2] ? norm(steps[2].innerText) : "",
+          buttonInStep1: !!(steps[0] && button && steps[0].contains(button)),
+          statusAfterButton: !!(steps[0] && status && button && steps[0].contains(status) && status.previousElementSibling && status.previousElementSibling.contains(button)),
+          inviteText: norm(document.getElementById("invite").innerText),
+          shown: shown.map((i) => i.alt),
+          broken: shown.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.alt),
+        };
+      });
+    }
+
+    // want: { badges: [store keys whose badge must show, in order], soon: the coming soon words, or null for none }
+    async function checkInvite(page, label, want) {
+      const s = await readInvite(page);
+      const wantStep2 = STEP2 + (want.soon ? " " + want.soon : "");
+      const soonCount = s.inviteText.split("Coming soon").length - 1;
+      check(s.step2 === wantStep2 && soonCount === (want.soon ? 1 : 0),
+        `${label}: step 2 reads exactly ${wantStep2}${want.soon ? "" : " with no coming soon words anywhere"}`, s.step2);
+      const wantAlts = want.badges.map((k) => STORE[k].alt);
+      check(JSON.stringify(s.shown) === JSON.stringify(wantAlts) && s.broken.length === 0,
+        `${label}: ${wantAlts.length ? "the only badge shown is " + wantAlts.join(" and ") + ", and its picture loads" : "no badge is visible"}`, JSON.stringify({ shown: s.shown, broken: s.broken }));
+      for (const k of Object.keys(STORE)) {
+        const link = page.getByRole("link", { name: STORE[k].alt, exact: true });
+        const n = await link.count();
+        if (want.badges.includes(k)) {
+          const href = n === 1 ? await link.getAttribute("href") : null;
+          const target = n === 1 ? await link.getAttribute("target") : null;
+          check(n === 1 && href === STORE[k].href && target === null,
+            `${label}: a screen reader hears a link named ${STORE[k].alt}, going to ${STORE[k].href} in the same tab`, JSON.stringify({ n, href, target }));
+        } else {
+          check(n === 0, `${label}: no link named ${STORE[k].alt} is offered`, String(n));
+        }
+      }
+      return s;
+    }
+
+    async function axeViolations(page) {
+      await page.addScriptTag({ content: axeSource });
+      return page.evaluate(async () => {
+        const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+        return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.map((n) => n.target.join(" ")).slice(0, 5) }));
+      });
+    }
+
+    // The page as it is published: both stores off, on an iPhone, an Android phone and a desktop browser.
+    for (const [name, opts] of Object.entries(DEVICES)) {
+      const { context, page } = await openInvite(opts, null);
+      const label = `invite as published, ${name}`;
+      const s = await checkInvite(page, label, { badges: [], soon: SOON_BOTH });
+      check(s.count === 3 && s.step1 === STEP1 && s.step3 === STEP3, `${label}: the three new steps show`, JSON.stringify([s.count, s.step1, s.step3]));
+      check(s.buttonInStep1 && s.statusAfterButton, `${label}: the Copy invite link button sits inside step 1, with the status line straight after it`);
+      await page.getByRole("button", { name: "Copy invite link" }).click();
+      await page.waitForFunction(() => document.getElementById("copy-status").textContent.length > 0);
+      const said = (await page.locator("#copy-status").textContent()).trim();
+      const clip = await page.evaluate(() => navigator.clipboard.readText());
+      check(said === "Invite link copied." && clip === BASE + INVITE, `${label}: the button copies the page address and says Invite link copied.`, said + " | " + clip);
+      const v = await axeViolations(page);
+      check(v.length === 0, `${label}: axe-core finds no violations`, JSON.stringify(v));
+      await context.close();
+    }
+
+    // The launch-day switch, in the test's own copy of the page only.
+    const CASES = [
+      { label: "the App Store on only", live: { appStore: true, googlePlay: false }, want: {
+        iPhone: { badges: ["appStore"], soon: null },
+        Android: { badges: [], soon: STORE.googlePlay.soon },
+        desktop: { badges: ["appStore"], soon: STORE.googlePlay.soon } } },
+      { label: "Google Play on only", live: { appStore: false, googlePlay: true }, want: {
+        iPhone: { badges: [], soon: STORE.appStore.soon },
+        Android: { badges: ["googlePlay"], soon: null },
+        desktop: { badges: ["googlePlay"], soon: STORE.appStore.soon } } },
+      { label: "both stores on", live: { appStore: true, googlePlay: true }, want: {
+        iPhone: { badges: ["appStore"], soon: null },
+        Android: { badges: ["googlePlay"], soon: null },
+        desktop: { badges: ["appStore", "googlePlay"], soon: null } } },
+    ];
+    for (const c of CASES) {
+      for (const [name, opts] of Object.entries(DEVICES)) {
+        const { context, page, flippedOk } = await openInvite(opts, c.live);
+        const label = `invite test copy with ${c.label}, ${name}`;
+        check(flippedOk, `${label}: the test flipped the STORE_LIVE switch in its own copy of 404.html`);
+        await checkInvite(page, label, c.want[name]);
+        if (c.label === "both stores on") {
+          const v = await axeViolations(page);
+          check(v.length === 0, `${label}: axe-core finds no violations with the badge showing`, JSON.stringify(v));
+        }
+        if (c.label === "both stores on" && name === "desktop") {
+          // The two badges must look the same height. Google's picture has clear space built in, so measure the
+          // part of each picture that is actually drawn, as it is shown on the page.
+          const drawn = await page.evaluate(() => {
+            const out = [];
+            for (const img of document.querySelectorAll("#invite a img")) {
+              const r = img.getBoundingClientRect();
+              const w = Math.round(r.width), h = Math.round(r.height);
+              if (!w || !h || !img.naturalWidth) { out.push({ alt: img.alt, drawn: 0, top: 0 }); continue; }
+              const c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              const ctx = c.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              const d = ctx.getImageData(0, 0, w, h).data;
+              let top = -1, bottom = -1;
+              for (let y = 0; y < h; y++) {
+                let any = false;
+                for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] > 128) { any = true; break; } }
+                if (any) { if (top < 0) top = y; bottom = y; }
+              }
+              out.push({ alt: img.alt, box: h, drawn: bottom - top + 1, top: Math.round(r.top + top) });
+            }
+            return out;
+          });
+          const ok = drawn.length === 2 && drawn.every((d) => d.drawn >= 50 && d.drawn <= 58) && Math.abs(drawn[0].drawn - drawn[1].drawn) <= 2 && Math.abs(drawn[0].top - drawn[1].top) <= 2;
+          check(ok, `${label}: the two badges are drawn the same height, about 54 pixels (${drawn.map((d) => d.alt + " " + d.drawn).join(", ")}), and line up`, JSON.stringify(drawn));
+        }
+        await context.close();
+      }
+    }
+
+    // An iPad that says it is a Mac: a Mac platform with more than one touch point counts as an iPad.
+    {
+      const ipad = { viewport: { width: 1024, height: 1366 }, hasTouch: true, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15" };
+      const pretend = () => {
+        Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" });
+        Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5 });
+      };
+      const { context, page, flippedOk } = await openInvite(ipad, { appStore: true, googlePlay: true }, pretend);
+      const label = "invite test copy with both stores on, iPad that says it is a Mac";
+      check(flippedOk, `${label}: the test flipped the STORE_LIVE switch in its own copy of 404.html`);
+      await checkInvite(page, label, { badges: ["appStore"], soon: null });
+      await context.close();
+    }
+
+    // Both badges on the narrowest phone width still fit.
+    {
+      const { context, page, flippedOk } = await openInvite({ viewport: { width: 320, height: 640 } }, { appStore: true, googlePlay: true });
+      const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
+      const shown = (await readInvite(page)).shown.length;
+      check(flippedOk && shown === 2 && scrollW <= 320, "invite test copy with both stores on, at 320 wide: both badges show with no sideways scrolling", `shown ${shown} scrollWidth ${scrollW}`);
+      await context.close();
+    }
   }
 
   // 5. not found behaviour

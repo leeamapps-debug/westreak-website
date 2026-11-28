@@ -52,13 +52,24 @@
       <h1 class="page-title">You've been invited to WeStreak</h1>
       <p class="lede">Someone wants to build habits with you. WeStreak is a habit tracker for two: you share one grid and one streak, and one plan covers you both.</p>
       <ol>
-        <li>Get WeStreak. Coming soon to the App Store and Google Play.<!-- Launch day: add the official App Store and Google Play badges here. The copy file's note: Store badges on launch day. --></li>
-        <li>Open WeStreak and tap I have an invite code or link.</li>
-        <li>Paste this page's address, or type the six-character code your partner sent you.</li>
+        <li>
+          <p>Copy your invite link, so it's ready when WeStreak opens.</p>
+          <!-- The button copies this page's address. When copied, the page says: Invite link copied. -->
+          <p><button type="button" class="button" id="copy-link">Copy invite link</button></p>
+          <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+        </li>
+        <li>
+          <p>Get WeStreak.</p>
+          <!-- The official store badges. Each link stays hidden until its store is switched on in STORE_LIVE, at the top of the script below. The script shows the right one for the visitor's phone, and both on a computer. -->
+          <p id="store-badges" hidden>
+            <a id="app-store-link" href="https://apps.apple.com/app/id6823546023" hidden><img src="/images/badges/app-store-badge.svg" alt="Download on the App Store" width="162" height="54" style="vertical-align: middle"></a>
+            <a id="google-play-link" href="https://play.google.com/store/apps/details?id=com.westreak.app" hidden><img src="/images/badges/google-play-badge.png" alt="Get it on Google Play" width="208" height="80" style="vertical-align: middle"></a>
+          </p>
+          <!-- The coming soon words. The script names only a store that is not live yet, and hides this line when every store for the visitor's phone is live. -->
+          <p id="coming-soon">Coming soon to the App Store and Google Play.</p>
+        </li>
+        <li>Open WeStreak, tap I have an invite code or link, and paste the link. Or type the six-character code your partner sent you.</li>
       </ol>
-      <!-- The button copies this page's address. When copied, the page says: Invite link copied. -->
-      <p><button type="button" class="button" id="copy-link">Copy invite link</button></p>
-      <p class="status" id="copy-status" role="status" aria-live="polite"></p>
       <p>Invites last 14 days. If yours has run out, ask your partner to send a new one.</p>
     </div>
 
@@ -89,12 +100,47 @@
 </footer>
 
 <script>
+// THE LAUNCH-DAY SWITCH. One setting per store, both false until WeStreak is live in that store.
+// On launch day, change that store's false to true. Its official badge then shows on the invite page
+// and its coming soon words go. Nothing else needs to change.
+var STORE_LIVE = {
+  appStore: false,   // the App Store, for iPhone and iPad: change false to true on the day WeStreak is live there
+  googlePlay: false  // Google Play, for Android: change false to true on the day WeStreak is live there
+};
+
 (function () {
   var path = window.location.pathname;
   if (path !== "/invite" && path.indexOf("/invite/") !== 0) { return; }
   document.title = "You're Invited to WeStreak";
   document.getElementById("not-found").hidden = true;
   document.getElementById("invite").hidden = false;
+
+  // Step 2: which store suits this visitor, and which stores are live.
+  // On an iPhone or iPad only the App Store matters; on Android only Google Play; on anything else, both.
+  var agent = navigator.userAgent || "";
+  var android = /Android/i.test(agent);
+  // An iPad can say it is a Mac. A Mac platform with more than one touch point is an iPad.
+  var apple = !android && (/iPhone|iPad|iPod/.test(agent) || (/^Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1));
+  var stores = [
+    { live: STORE_LIVE.appStore === true, relevant: !android, name: "the App Store", link: document.getElementById("app-store-link") },
+    { live: STORE_LIVE.googlePlay === true, relevant: !apple, name: "Google Play", link: document.getElementById("google-play-link") }
+  ];
+  var anyLive = false;
+  var badgesShown = 0;
+  var notLiveYet = [];
+  stores.forEach(function (store) {
+    if (store.live) { anyLive = true; }
+    if (!store.relevant) { return; }
+    if (store.live) { store.link.hidden = false; badgesShown += 1; } else { notLiveYet.push(store.name); }
+  });
+  document.getElementById("store-badges").hidden = badgesShown === 0;
+  // With both stores off, everyone sees the full words already on the page. Once a store is live, the words
+  // name only a store this visitor is still waiting for, and go when there is none.
+  var soon = document.getElementById("coming-soon");
+  if (anyLive) {
+    if (notLiveYet.length > 0) { soon.textContent = "Coming soon to " + notLiveYet.join(" and ") + "."; } else { soon.hidden = true; }
+  }
+
   var button = document.getElementById("copy-link");
   var status = document.getElementById("copy-status");
   button.addEventListener("click", function () {

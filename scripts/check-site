@@ -8,6 +8,7 @@ Only the Python standard library is used.
 import json
 import os
 import re
+import struct
 import sys
 from html.parser import HTMLParser
 
@@ -88,7 +89,7 @@ FAQ = [
     ("Can we use WeStreak for free?",
      "Yes. You can track up to three habits on your own and pair with someone for free. Premium opens the shared side."),
     ("What does my partner see?",
-     "With Premium, your partner sees your first name, the habits you share with them and your ticks on those habits. Habits you keep just for yourself stay private."),
+     "With Premium, your partner sees your first name, all your habits, both the ones you share and the ones just for you, and your ticks on them. Only add habit titles you are happy for them to read."),
     ("Is WeStreak only for couples?",
      "No. It is for any two people: partners, friends, family or gym buddies. You pair with one person at a time."),
     ("What if one of us misses a day?",
@@ -593,7 +594,7 @@ def check_w4_terms(root, label):
     O = W4_OTHER
     vis = norm(visible_text(root))
     pairing = _list_items(_section(root, "pairing"))
-    check(len(pairing) > 1 and ("milestones and weekly recap, " + O["terms_partner"] + " Habits you keep just for yourself stay private.") in pairing[1]
+    check(len(pairing) > 1 and ("milestones and weekly recap, " + O["terms_partner"] + " Without Premium, your partner sees only your first name and a preview.") in pairing[1]
           and vis.count(O["terms_partner"]) == 1,
           label + ": W4 other 3, what your partner can see includes a sealed promise once its chest opens", str(pairing[1:2])[:300])
     check(O["terms_partner_old"] not in vis, label + ": W4 other 3, the old ending of that sentence is gone")
@@ -626,9 +627,229 @@ def check_w4_llms(llms):
     check(llms.count(O["llms_nudges"]) == 1 and ("with fixed wording, " + O["llms_nudges"] + ", and no chat;") in llms,
           "llms.txt: W4 other 8, nudges are limited to three nudges a day")
     check(O["llms_nudges_old"] not in llms, "llms.txt: W4 other 8, the old nudge limit is gone")
-    check(llms.count(O["llms_recap"]) == 1 and (O["llms_recap"] + " private habits that the partner never sees;") in llms,
+    check(llms.count(O["llms_recap"]) == 1 and (O["llms_recap"] + " habits just for one person, which still count toward the shared streak and which the partner can see;") in llms,
           "llms.txt: W4 other 9, rewards with Premium follow the weekly recap and milestones")
     check(W4_OLD_IN_PLACE["llms_recap"] not in llms, "llms.txt: W4 other 9, the old list without rewards is gone")
+
+
+# ---------- what a partner really sees, and the get-the-app invite page (W5) ----------
+# Words from WESTREAK-website-copy-get-the-app-and-partner-habits-2026-11-28.md: Part A (seven changes to the home,
+# privacy and terms pages and llms.txt) and Part B (the invite page inside 404.html).
+
+W5 = {
+    "home_item_old": "Keep some habits private. Your partner only ever sees the ones you share.",
+    "home_item": "Add habits only you do, like your own workout or a book you're reading. They count toward your shared streak too, so your partner sees them and can cheer you on.",
+    "faq_old": "With Premium, your partner sees your first name, the habits you share with them and your ticks on those habits. Habits you keep just for yourself stay private.",
+    "faq": "With Premium, your partner sees your first name, all your habits, both the ones you share and the ones just for you, and your ticks on them. Only add habit titles you are happy for them to read.",
+    "privacy_old": "the titles and icons of the habits you share with them; your daily ticks on those habits,",
+    "privacy": "the titles and icons of all your habits, both the ones you share and the ones just for you; your daily ticks on them,",
+    "privacy_deleted": "Habits you keep just for yourself are never shown to your partner.",
+    "privacy_second": "If your pair does not have Premium, your partner sees only your first name and a preview of the shared side, not your habits or ticks.",
+    "terms_key_old": "Your partner can see the habits you share",
+    "terms_key": "Your partner can see all your habits, both shared and just for you, your ticks and your streak. Only add habits you are happy for them to read.",
+    "terms_pair_old": "the habits you share with them, your ticks and breaks on those habits,",
+    "terms_pair": "all your habits, both shared and just for you, your ticks and breaks on them,",
+    "terms_deleted": "Habits you keep just for yourself stay private.",
+    "terms_item": "While your pair has Premium, your partner can see your first name, grid colour, all your habits, both shared and just for you, your ticks and breaks on them, your shared streak, milestones and weekly recap, the nudges and cheers you send, and any sealed promise you write for them, once the chest it is in opens. Without Premium, your partner sees only your first name and a preview.",
+    "llms_old": "private habits that the partner never sees",
+    "llms": "habits just for one person, which still count toward the shared streak and which the partner can see",
+}
+# Words that promised privacy for habits kept just for one person. They must appear nowhere on the site.
+W5_GONE = ["just for yourself stay private", "never shown to your partner", "only ever sees the ones you share",
+           "private habits that the partner never sees"]
+
+W5_INVITE = {
+    "heading": "You've been invited to WeStreak",
+    "lede": "Someone wants to build habits with you. WeStreak is a habit tracker for two: you share one grid and one streak, and one plan covers you both.",
+    "step1": "Copy your invite link, so it's ready when WeStreak opens.",
+    "button": "Copy invite link",
+    "step2": "Get WeStreak.",
+    "soon": "Coming soon to the App Store and Google Play.",
+    "step3": "Open WeStreak, tap I have an invite code or link, and paste the link. Or type the six-character code your partner sent you.",
+    "last": "Invites last 14 days. If yours has run out, ask your partner to send a new one.",
+    "copied": "Invite link copied.",
+    "not_copied": "Could not copy. The invite link is ",
+    "old_steps": ["Open WeStreak and tap I have an invite code or link.", "Paste this page's address"],
+}
+# (store, its key in STORE_LIVE, the store address, the badge's alt text, the badge file)
+W5_BADGES = [
+    ("App Store", "appStore", "https://apps.apple.com/app/id6823546023", "Download on the App Store",
+     "images/badges/app-store-badge.svg"),
+    ("Google Play", "googlePlay", "https://play.google.com/store/apps/details?id=com.westreak.app", "Get it on Google Play",
+     "images/badges/google-play-badge.png"),
+]
+W5_APP_STORE_ALT_ATTR = 'alt="Download on the App Store"'
+
+
+def _elements(node):
+    return [c for c in node.children if not isinstance(c, str)]
+
+
+def check_w5_home(root, html, label):
+    vis = norm(visible_text(root))
+    get = _section(root, "get-heading")
+    item = [norm(p.text()) for li in (get.find_all("li") if get is not None else [])
+            if [norm(h.text()) for h in li.find_all("h3")] == ["Habits just for you."] for p in li.find_all("p")]
+    check(item == [W5["home_item"]] and vis.count(W5["home_item"]) == 1,
+          label + ": W5 change 1, Habits just for you says your partner sees them and can cheer you on", str(item)[:200])
+    check(W5["home_item_old"] not in html, label + ": W5 change 1, the old Habits just for you words are gone")
+    check(html.count(W5["faq"]) == 2,
+          label + ": W5 change 2, the new answer to What does my partner see? appears twice, on the page and for search engines",
+          "found %d" % html.count(W5["faq"]))
+    check(W5["faq_old"] not in html, label + ": W5 change 2, the old answer is gone from the page and from the search engine copy")
+
+
+def check_w5_privacy(root, html, label):
+    vis = norm(visible_text(root))
+    partner = _paras(_section(root, "partner-can-see"))
+    check(bool(partner) and ("your first name and grid colour; " + W5["privacy"] + " your breaks, and your shared streak") in partner[0]
+          and vis.count(W5["privacy"]) == 1,
+          label + ": W5 change 3, What your partner can see lists all your habits, shared and just for you", str(partner[:1])[:300])
+    check(W5["privacy_old"] not in html, label + ": W5 change 3, the old words about the habits you share are gone")
+    check(len(partner) == 4 and partner[1] == W5["privacy_second"],
+          label + ": W5 change 4, the second paragraph ends at not your habits or ticks", str(partner[1:2])[:300])
+    check(W5["privacy_deleted"] not in html, label + ": W5 change 4, the never shown to your partner sentence is gone")
+    check("Effective date: " + TBC in vis, label + ": W5, the effective date line is unchanged")
+
+
+def check_w5_terms(root, html, label):
+    vis = norm(visible_text(root))
+    key = _list_items(_section(root, "key-points"))
+    check(len(key) == 7 and key[5] == W5["terms_key"] and vis.count(W5["terms_key"]) == 1,
+          label + ": W5 change 5, the key point says your partner can see all your habits", str(key[5:6])[:300])
+    check(W5["terms_key_old"] not in html, label + ": W5 change 5, the old key point is gone")
+    pairing = _list_items(_section(root, "pairing"))
+    check(len(pairing) > 1 and pairing[1] == W5["terms_item"] and vis.count(W5["terms_pair"]) == 1,
+          label + ": W5 change 6, Pairing with a partner says all your habits, both shared and just for you", str(pairing[1:2])[:400])
+    check(W5["terms_pair_old"] not in html and W5["terms_deleted"] not in html,
+          label + ": W5 change 6, the old words and the stay private sentence are gone")
+    check("Effective date: " + TBC in vis, label + ": W5, the effective date line is unchanged")
+
+
+def check_w5_llms(llms):
+    check(llms.count(W5["llms"]) == 1 and ("sealed promises from your partner; " + W5["llms"] + "; reminders.") in llms,
+          "llms.txt: W5 change 7, habits just for one person count toward the shared streak and the partner can see them")
+    check(W5["llms_old"] not in llms, "llms.txt: W5 change 7, the old private habits words are gone")
+
+
+def _png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def _svg_size(text):
+    m = re.search(r"<svg\b[^>]*\bviewBox\s*=\s*[\"']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*[\"']", text)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    tag = re.search(r"<svg\b[^>]*>", text)
+    if tag:
+        w = re.search(r"\bwidth\s*=\s*[\"']([\d.]+)", tag.group(0))
+        h = re.search(r"\bheight\s*=\s*[\"']([\d.]+)", tag.group(0))
+        if w and h:
+            return float(w.group(1)), float(h.group(1))
+    return None
+
+
+def check_w5_invite(root, html, label):
+    """Part B: the invite page inside 404.html is a get-the-app page with one launch-day switch per store."""
+    I = W5_INVITE
+    invite = next((n for n in root.walk() if n.attrs.get("id") == "invite"), None)
+    not_found = next((n for n in root.walk() if n.attrs.get("id") == "not-found"), None)
+    check(invite is not None and "hidden" in invite.attrs and not_found is not None and "hidden" not in not_found.attrs,
+          label + ": W5, the invite content is still hidden until the script shows it, and the not-found words still show without JavaScript")
+    if invite is None:
+        check(False, label + ": W5, the invite content exists")
+        return
+    kids = _elements(invite)
+    shape = [k.tag for k in kids]
+    check(shape == ["h1", "p", "ol", "p"] and norm(kids[0].text()) == I["heading"] and norm(kids[1].text()) == I["lede"]
+          and norm(kids[3].text()) == I["last"],
+          label + ": W5, the heading, the opening paragraph and the 14-day line are unchanged, around one list", str(shape))
+    ols = invite.find_all("ol")
+    steps = [k for k in _elements(ols[0]) if k.tag == "li"] if ols else []
+    check(len(steps) == 3, label + ": W5, the list has exactly three steps", str(len(steps)))
+    if len(steps) != 3:
+        steps = (steps + [Node("li", [], None)] * 3)[:3]
+    one, two, three = steps
+
+    # step 1: its words, then the Copy invite link button, then the status paragraph
+    k1 = _elements(one)
+    check([k.tag for k in k1] == ["p", "p", "p"] and norm(k1[0].text()) == I["step1"],
+          label + ": W5, step 1 reads Copy your invite link, so it's ready when WeStreak opens.", norm(one.text())[:120])
+    buttons = root.find_all("button")
+    in_one = [b for b in one.find_all("button") if b.attrs.get("id") == "copy-link"]
+    check(len(buttons) == 1 and len(in_one) == 1 and in_one[0].attrs.get("type") == "button" and norm(in_one[0].text()) == I["button"]
+          and len(k1) == 3 and in_one[0].parent is k1[1],
+          label + ": W5, the one Copy invite link button (id copy-link) sits inside step 1, under its words")
+    status = [n for n in root.walk() if n.attrs.get("id") == "copy-status"]
+    check(len(status) == 1 and len(k1) == 3 and status[0] is k1[2] and status[0].tag == "p" and status[0].attrs.get("role") == "status"
+          and status[0].attrs.get("aria-live") == "polite" and norm(status[0].text()) == "",
+          label + ": W5, the status paragraph (id copy-status, a polite live region) comes straight after the button")
+
+    # step 2: Get WeStreak, the coming soon paragraph, and two badge links, each hidden until its store is on
+    paras2 = [k for k in _elements(two) if k.tag == "p"]
+    check(len(paras2) >= 2 and norm(paras2[0].text()) == I["step2"], label + ": W5, step 2 begins Get WeStreak.", norm(two.text())[:120])
+    soon = [p for p in paras2 if norm(p.text()) == I["soon"]]
+    check(len(soon) == 1 and bool(soon[0].attrs.get("id")) and "hidden" not in soon[0].attrs and norm(two.text()) == I["step2"] + " " + I["soon"],
+          label + ": W5, step 2 has one paragraph reading " + I["soon"], norm(two.text())[:160])
+    links = two.find_all("a")
+    check(len(links) == 2 and len(invite.find_all("a")) == 2 and len(invite.find_all("img")) == 2,
+          label + ": W5, step 2 holds exactly two badge links, and the invite content has no other link or image", str(len(links)))
+    for store, _key, href, alt, rel in W5_BADGES:
+        a = [x for x in links if x.attrs.get("href") == href]
+        imgs = a[0].find_all("img") if len(a) == 1 else []
+        check(len(a) == 1 and "hidden" in a[0].attrs and "target" not in a[0].attrs and bool(a[0].attrs.get("id")),
+              label + ": W5, the " + store + " badge link goes to " + href + ", opens in the same tab and is hidden until switched on")
+        check(len(imgs) == 1 and imgs[0].attrs.get("alt") == alt and imgs[0].attrs.get("src") == "/" + rel and norm(a[0].text()) == ""
+              and not a[0].attrs.get("aria-label"),
+              label + ": W5, the " + store + " badge is an img with alt text exactly " + alt, str([dict(i.attrs) for i in imgs]))
+        path = os.path.join(ROOT, rel)
+        size = None
+        if os.path.isfile(path) and rel.endswith(".svg"):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                svg = f.read()
+            ok = svg.lstrip().startswith(("<svg", "<?xml")) and "<svg" in svg and "</svg>" in svg and "<script" not in svg.lower()
+            check(ok, rel + ": W5, the file exists and is an SVG with no script in it")
+            size = _svg_size(svg) if ok else None
+        elif os.path.isfile(path):
+            size = _png_size(path)
+            check(size is not None, rel + ": W5, the file exists and is a PNG")
+        else:
+            check(False, rel + ": W5, the file exists and is the right type", "missing")
+        w = imgs[0].attrs.get("width", "") if imgs else ""
+        h = imgs[0].attrs.get("height", "") if imgs else ""
+        fits = False
+        if size and w.isdigit() and h.isdigit() and int(w) > 0 and int(h) > 0 and size[1] > 0:
+            fits = abs((int(w) / int(h)) / (size[0] / size[1]) - 1) <= 0.02
+        check(fits, label + ": W5, the " + store + " badge has width and height attributes that keep the artwork's shape",
+              "width %r height %r artwork %r" % (w, h, size))
+    badge_dir = os.path.join(ROOT, "images", "badges")
+    found = sorted(os.listdir(badge_dir)) if os.path.isdir(badge_dir) else []
+    check(found == sorted(os.path.basename(b[4]) for b in W5_BADGES), "images/badges: W5, holds exactly the two official badge files", str(found))
+
+    # step 3
+    check(norm(three.text()) == I["step3"] and not _elements(three), label + ": W5, step 3 reads as approved", norm(three.text())[:160])
+    check(not [o for o in I["old_steps"] if o in html], label + ": W5, the old steps are gone")
+
+    # the launch-day switch at the top of the invite script, both stores off
+    scripts = [s.text() for s in root.find_all("script") if "src" not in s.attrs and s.attrs.get("type") != "application/ld+json"]
+    js = scripts[0] if len(scripts) == 1 else ""
+    m = re.search(r"var\s+STORE_LIVE\s*=\s*\{(.*?)\};", js, re.S)
+    body = m.group(1) if m else ""
+    offs = {key: re.findall(r"\b" + key + r"\s*:\s*(true|false)\b", body) for _s, key, _h, _a, _r in W5_BADGES}
+    check(len(scripts) == 1 and m is not None and all(v == ["false"] for v in offs.values()) and js.count("STORE_LIVE") >= 3
+          and len(re.findall(r"\b(?:appStore|googlePlay)\s*:\s*true\b", js)) == 0,
+          label + ": W5, the script has a STORE_LIVE setting with the App Store and Google Play both false", str(offs))
+    check(m is not None and "window.location.pathname" in js and m.start() < js.index("window.location.pathname")
+          and "launch" in js[:m.start()].lower() and body.count("//") >= 2,
+          label + ": W5, the STORE_LIVE setting sits at the top of the script with a launch-day comment and a comment per store")
+    check(js.count('"' + I["copied"] + '"') == 1 and js.count('"' + I["not_copied"] + '"') == 1,
+          label + ": W5, the script keeps the same two status messages")
+    check(all(x in js for x in ("navigator.userAgent", "navigator.maxTouchPoints", "navigator.platform")),
+          label + ": W5, the script chooses the store from the browser's user agent, with the touch check for an iPad that says it is a Mac")
 
 
 # ---------- the checks ----------
@@ -836,6 +1057,14 @@ def main():
             check_w4_terms(root, label)
         if fname == "delete-account.html":
             check_w4_delete(root, label)
+        if fname == "index.html":
+            check_w5_home(root, html, label)
+        if fname == "privacy.html":
+            check_w5_privacy(root, html, label)
+        if fname == "terms.html":
+            check_w5_terms(root, html, label)
+        if fname == "404.html":
+            check_w5_invite(root, html, label)
 
         # JSON-LD
         ld_blocks = [s for s in root.find_all("script") if s.attrs.get("type") == "application/ld+json"]
@@ -892,6 +1121,10 @@ def main():
             text_files.append((extra, read(extra)))
     hits = []
     for fname, content in text_files:
+        # W5: the official App Store badge on the invite page carries Apple's own words as its alt text. That one
+        # attribute, once, in 404.html, is allowed; the phrase stays forbidden everywhere else, in every file.
+        if fname == "404.html" and content.count(W5_APP_STORE_ALT_ATTR) == 1:
+            content = content.replace(W5_APP_STORE_ALT_ATTR, "")
         for ph in FORBIDDEN_PHRASES:
             if ph.lower() in content.lower():
                 hits.append(fname + ": " + ph)
@@ -922,6 +1155,12 @@ def main():
     # W4: the nudge limit is three a day for each person, so the words "per habit" appear nowhere
     per_habit = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if W4_PER_HABIT in content.lower()]
     check(not per_habit, "W4: no page and no llms.txt contains the words " + W4_PER_HABIT, ", ".join(per_habit))
+    # W5: habits kept just for one person are shown to the partner, so no page may promise that they stay private
+    if llms:
+        check_w5_llms(llms)
+    for gone in W5_GONE:
+        where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if gone.lower() in norm(content).lower()]
+        check(not where, "W5: no page and no llms.txt contains the words " + gone, ", ".join(where))
 
     # sitemap and robots
     if os.path.isfile(os.path.join(ROOT, "sitemap.xml")):

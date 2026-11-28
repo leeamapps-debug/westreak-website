@@ -160,7 +160,7 @@ TREE  terms
           - listitem: "One Premium plan covers two people: the person who pays and the partner they are paired with. Premium belongs to the person who pays."
           - listitem: Subscriptions renew automatically until you cancel. You cancel in your App Store or Google Play settings, at least 24 hours before renewal or the end of a free week. Deleting your WeStreak account does not cancel a subscription.
           - listitem: Payment and refunds are handled by Apple or Google. You have a legal right to cancel within 14 days, and your other legal rights are not affected by these terms.
-          - listitem: Your partner can see the habits you share, your ticks and your streak. Only add habits you are happy for them to read.
+          - listitem: Your partner can see all your habits, both shared and just for you, your ticks and your streak. Only add habits you are happy for them to read.
           - listitem: WeStreak is not medical advice.
 SHOT  delete-account-375-light.png (status 200)
 PASS  delete-account at 375 light: no sideways scrolling
@@ -264,12 +264,15 @@ TREE  invite
       - heading "You've been invited to WeStreak" [level=1]
       - paragraph: "Someone wants to build habits with you. WeStreak is a habit tracker for two: you share one grid and one streak, and one plan covers you both."
       - list:
-        - listitem: Get WeStreak. Coming soon to the App Store and Google Play.
-        - listitem: Open WeStreak and tap I have an invite code or link.
-        - listitem: Paste this page's address, or type the six-character code your partner sent you.
-      - paragraph:
-        - button "Copy invite link"
-      - status
+        - listitem:
+          - paragraph: Copy your invite link, so it's ready when WeStreak opens.
+          - paragraph:
+            - button "Copy invite link"
+          - status
+        - listitem:
+          - paragraph: Get WeStreak.
+          - paragraph: Coming soon to the App Store and Google Play.
+        - listitem: Open WeStreak, tap I have an invite code or link, and paste the link. Or type the six-character code your partner sent you.
       - paragraph: Invites last 14 days. If yours has run out, ask your partner to send a new one.
 SHOT  home-1280-zoom200-light.png
 PASS  home at 200 percent zoom: no sideways scrolling
@@ -287,6 +290,85 @@ PASS  announcement sits in a polite live region
 PASS  clipboard holds the full page address
 PASS  /invite with no code also shows the invite content
 PASS  without JavaScript the not-found content shows
+PASS  invite as published, iPhone: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite as published, iPhone: no badge is visible
+PASS  invite as published, iPhone: no link named Download on the App Store is offered
+PASS  invite as published, iPhone: no link named Get it on Google Play is offered
+PASS  invite as published, iPhone: the three new steps show
+PASS  invite as published, iPhone: the Copy invite link button sits inside step 1, with the status line straight after it
+PASS  invite as published, iPhone: the button copies the page address and says Invite link copied.
+PASS  invite as published, iPhone: axe-core finds no violations
+PASS  invite as published, Android: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite as published, Android: no badge is visible
+PASS  invite as published, Android: no link named Download on the App Store is offered
+PASS  invite as published, Android: no link named Get it on Google Play is offered
+PASS  invite as published, Android: the three new steps show
+PASS  invite as published, Android: the Copy invite link button sits inside step 1, with the status line straight after it
+PASS  invite as published, Android: the button copies the page address and says Invite link copied.
+PASS  invite as published, Android: axe-core finds no violations
+PASS  invite as published, desktop: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite as published, desktop: no badge is visible
+PASS  invite as published, desktop: no link named Download on the App Store is offered
+PASS  invite as published, desktop: no link named Get it on Google Play is offered
+PASS  invite as published, desktop: the three new steps show
+PASS  invite as published, desktop: the Copy invite link button sits inside step 1, with the status line straight after it
+PASS  invite as published, desktop: the button copies the page address and says Invite link copied.
+PASS  invite as published, desktop: axe-core finds no violations
+PASS  invite test copy with the App Store on only, iPhone: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with the App Store on only, iPhone: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite test copy with the App Store on only, iPhone: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite test copy with the App Store on only, iPhone: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
+PASS  invite test copy with the App Store on only, iPhone: no link named Get it on Google Play is offered
+PASS  invite test copy with the App Store on only, Android: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with the App Store on only, Android: step 2 reads exactly Get WeStreak. Coming soon to Google Play.
+PASS  invite test copy with the App Store on only, Android: no badge is visible
+PASS  invite test copy with the App Store on only, Android: no link named Download on the App Store is offered
+PASS  invite test copy with the App Store on only, Android: no link named Get it on Google Play is offered
+PASS  invite test copy with the App Store on only, desktop: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with the App Store on only, desktop: step 2 reads exactly Get WeStreak. Coming soon to Google Play.
+PASS  invite test copy with the App Store on only, desktop: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite test copy with the App Store on only, desktop: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
+PASS  invite test copy with the App Store on only, desktop: no link named Get it on Google Play is offered
+PASS  invite test copy with Google Play on only, iPhone: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with Google Play on only, iPhone: step 2 reads exactly Get WeStreak. Coming soon to the App Store.
+PASS  invite test copy with Google Play on only, iPhone: no badge is visible
+PASS  invite test copy with Google Play on only, iPhone: no link named Download on the App Store is offered
+PASS  invite test copy with Google Play on only, iPhone: no link named Get it on Google Play is offered
+PASS  invite test copy with Google Play on only, Android: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with Google Play on only, Android: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite test copy with Google Play on only, Android: the only badge shown is Get it on Google Play, and its picture loads
+PASS  invite test copy with Google Play on only, Android: no link named Download on the App Store is offered
+PASS  invite test copy with Google Play on only, Android: a screen reader hears a link named Get it on Google Play, going to https://play.google.com/store/apps/details?id=com.westreak.app in the same tab
+PASS  invite test copy with Google Play on only, desktop: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with Google Play on only, desktop: step 2 reads exactly Get WeStreak. Coming soon to the App Store.
+PASS  invite test copy with Google Play on only, desktop: the only badge shown is Get it on Google Play, and its picture loads
+PASS  invite test copy with Google Play on only, desktop: no link named Download on the App Store is offered
+PASS  invite test copy with Google Play on only, desktop: a screen reader hears a link named Get it on Google Play, going to https://play.google.com/store/apps/details?id=com.westreak.app in the same tab
+PASS  invite test copy with both stores on, iPhone: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores on, iPhone: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite test copy with both stores on, iPhone: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite test copy with both stores on, iPhone: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
+PASS  invite test copy with both stores on, iPhone: no link named Get it on Google Play is offered
+PASS  invite test copy with both stores on, iPhone: axe-core finds no violations with the badge showing
+PASS  invite test copy with both stores on, Android: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores on, Android: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite test copy with both stores on, Android: the only badge shown is Get it on Google Play, and its picture loads
+PASS  invite test copy with both stores on, Android: no link named Download on the App Store is offered
+PASS  invite test copy with both stores on, Android: a screen reader hears a link named Get it on Google Play, going to https://play.google.com/store/apps/details?id=com.westreak.app in the same tab
+PASS  invite test copy with both stores on, Android: axe-core finds no violations with the badge showing
+PASS  invite test copy with both stores on, desktop: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores on, desktop: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite test copy with both stores on, desktop: the only badge shown is Download on the App Store and Get it on Google Play, and its picture loads
+PASS  invite test copy with both stores on, desktop: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
+PASS  invite test copy with both stores on, desktop: a screen reader hears a link named Get it on Google Play, going to https://play.google.com/store/apps/details?id=com.westreak.app in the same tab
+PASS  invite test copy with both stores on, desktop: axe-core finds no violations with the badge showing
+PASS  invite test copy with both stores on, desktop: the two badges are drawn the same height, about 54 pixels (Download on the App Store 54, Get it on Google Play 54), and line up
+PASS  invite test copy with both stores on, iPad that says it is a Mac: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores on, iPad that says it is a Mac: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite test copy with both stores on, iPad that says it is a Mac: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite test copy with both stores on, iPad that says it is a Mac: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
+PASS  invite test copy with both stores on, iPad that says it is a Mac: no link named Get it on Google Play is offered
+PASS  invite test copy with both stores on, at 320 wide: both badges show with no sideways scrolling
 PASS  /no-such-page returns status 404
 PASS  not-found title is Page Not Found, WeStreak
 PASS  not-found content shows and invite content is hidden
