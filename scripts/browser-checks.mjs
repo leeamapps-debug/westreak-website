@@ -420,6 +420,159 @@ try {
     await context.close();
   }
 
+  // 6b. content that is not allowed, how we keep WeStreak safe, the emergency line and the plain privacy summary (W6).
+  // On the terms, support and privacy pages, at 375 and 1280 wide, in light and dark: the new headings are in the
+  // accessibility tree at the right level and in the right order; the In a few words box has enough contrast
+  // against its background; every new link works and lands on its section; and axe-core finds no violations with
+  // the new words on the page.
+  {
+    const EMAIL = "info@leeamapplications.com";
+    const MAILTO = "mailto:" + EMAIL;
+    const NOT_ALLOWED = "Content that is not allowed";
+    const SAFE = "How we keep WeStreak safe";
+    const QUESTION = "WeStreak says a name or habit is not allowed.";
+    const FEW = "In a few words";
+
+    // Every heading inside main as a screen reader would meet it, in order: [{ level, name }].
+    async function headings(page) {
+      const snap = await page.locator("main").ariaSnapshot();
+      const out = [];
+      for (const line of snap.split("\n")) {
+        const m = line.match(/heading "(.*)" \[level=(\d)\]/);
+        if (m) out.push({ level: Number(m[2]), name: m[1] });
+      }
+      return out;
+    }
+    const around = (hs, name) => {
+      const i = hs.findIndex((h) => h.name === name);
+      return { i, n: hs.filter((h) => h.name === name).length, level: i >= 0 ? hs[i].level : 0, before: i > 0 ? hs[i - 1] : null, after: i >= 0 && i + 1 < hs.length ? hs[i + 1] : null };
+    };
+    const is = (h, level, name) => !!h && h.level === level && h.name === name;
+
+    // Click the one link and wait until the address ends with the hash and the section's heading is inside the viewport.
+    async function lands(page, link, hash, path) {
+      const n = await link.count();
+      if (n !== 1) return "found " + n + " links";
+      await link.click();
+      try {
+        await page.waitForFunction(([h, p]) => {
+          if (location.hash !== h || (p && location.pathname !== p)) return false;
+          const e = document.getElementById(h.slice(1));
+          if (!e || e.tagName !== "H2") return false;
+          const r = e.getBoundingClientRect();
+          return r.top >= -1 && r.bottom <= innerHeight + 1;
+        }, [hash, path || null], { timeout: 8000 });
+        return "";
+      } catch {
+        return "did not land, the address is " + page.url();
+      }
+    }
+
+    async function mailtoOk(scope) {
+      const link = scope.getByRole("link", { name: EMAIL, exact: true });
+      const n = await link.count();
+      return { ok: n === 1 && (await link.getAttribute("href")) === MAILTO, n };
+    }
+
+    async function axeClean(page) {
+      await page.addScriptTag({ content: axeSource });
+      return page.evaluate(async () => {
+        const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+        return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.map((n) => n.target.join(" ")).slice(0, 5) }));
+      });
+    }
+
+    for (const scheme of ["light", "dark"]) {
+      for (const width of [375, 1280]) {
+        const view = { viewport: { width, height: width === 375 ? 812 : 900 }, colorScheme: scheme };
+        const at = `at ${width} ${scheme}`;
+
+        // the terms page
+        {
+          const { context, page } = await newPage(view, "terms");
+          await page.goto(BASE + "/terms", { waitUntil: "networkidle" });
+          const label = `W6 terms ${at}`;
+          const hs = await headings(page);
+          const na = around(hs, NOT_ALLOWED);
+          check(na.n === 1 && na.level === 2 && is(na.before, 2, "Acceptable use") && is(na.after, 2, "Reporting a problem with a partner"),
+            `${label}: a screen reader meets the level 2 heading ${NOT_ALLOWED} between Acceptable use and Reporting a problem with a partner`, JSON.stringify(na));
+          const ks = around(hs, SAFE);
+          check(ks.n === 1 && ks.level === 2 && is(ks.before, 2, "Reporting a problem with a partner") && is(ks.after, 2, "Not medical advice"),
+            `${label}: a screen reader meets the level 2 heading ${SAFE} between Reporting a problem with a partner and Not medical advice`, JSON.stringify(ks));
+          const has = (await page.locator("section[aria-labelledby=not-allowed] ol > li").count()) === 9 && (await page.locator("section[aria-labelledby=keeping-safe] p").count()) === 6;
+          const v = await axeClean(page);
+          check(has && v.length === 0, `${label}: axe-core finds no violations with the two new sections on the page`, has ? JSON.stringify(v) : "the new sections are not on the page");
+          const toc = page.getByRole("navigation", { name: "Sections of these terms" });
+          let why = await lands(page, toc.getByRole("link", { name: NOT_ALLOWED, exact: true }), "#not-allowed");
+          check(why === "", `${label}: the contents link ${NOT_ALLOWED} lands on its section`, why);
+          why = await lands(page, toc.getByRole("link", { name: SAFE, exact: true }), "#keeping-safe");
+          check(why === "", `${label}: the contents link ${SAFE} lands on its section`, why);
+          why = await lands(page, page.locator("section[aria-labelledby=acceptable-use]").getByRole("link", { name: NOT_ALLOWED, exact: true }), "#not-allowed");
+          check(why === "", `${label}: the link ${NOT_ALLOWED} in Acceptable use lands on its section`, why);
+          const mail = await mailtoOk(page.locator("section[aria-labelledby=keeping-safe]"));
+          check(mail.ok, `${label}: the email address in ${SAFE} is one link that opens an email to ${EMAIL}`, "found " + mail.n);
+          await context.close();
+        }
+
+        // the support page
+        {
+          const { context, page } = await newPage(view, "support");
+          await page.goto(BASE + "/support", { waitUntil: "networkidle" });
+          const label = `W6 support ${at}`;
+          const hs = await headings(page);
+          const q = around(hs, QUESTION);
+          check(q.n === 1 && q.level === 3 && is(q.before, 3, "How do I unpair?") && is(q.after, 2, "Report a problem with your partner"),
+            `${label}: a screen reader meets the level 3 heading ${QUESTION} as the last of the Common questions`, JSON.stringify(q));
+          const answer = page.locator("section[aria-labelledby=common-heading] > h3:last-of-type + p");
+          const has = (await page.getByRole("heading", { name: QUESTION, exact: true }).count()) === 1 && (await answer.count()) === 1;
+          const v = await axeClean(page);
+          check(has && v.length === 0, `${label}: axe-core finds no violations with the new question on the page`, has ? JSON.stringify(v) : "the new question is not on the page");
+          const mail = has ? await mailtoOk(answer) : { ok: false, n: 0 };
+          check(mail.ok, `${label}: the email address in the new answer is one link that opens an email to ${EMAIL}`, "found " + mail.n);
+          const why = has ? await lands(page, answer.getByRole("link", { name: "how we keep WeStreak safe", exact: true }), "#keeping-safe", "/terms") : "the new question is not on the page";
+          const heard = why === "" ? await page.getByRole("heading", { name: SAFE, level: 2, exact: true }).count() : 0;
+          check(why === "" && heard === 1, `${label}: the link how we keep WeStreak safe opens the terms page and lands on the ${SAFE} section`, why || "headings found " + heard);
+          await context.close();
+        }
+
+        // the privacy page
+        {
+          const { context, page } = await newPage(view, "privacy");
+          await page.goto(BASE + "/privacy", { waitUntil: "networkidle" });
+          const label = `W6 privacy ${at}`;
+          const hs = await headings(page);
+          const few = around(hs, FEW);
+          check(few.n === 1 && few.level === 2 && few.i === 1 && is(few.before, 1, "WeStreak privacy policy") && is(few.after, 2, "The short version"),
+            `${label}: a screen reader meets the level 2 heading ${FEW} first, straight before The short version`, JSON.stringify(few));
+          const box = await page.evaluate(() => {
+            const el = document.querySelector("section.callout[aria-labelledby=in-a-few-words]");
+            if (!el) return null;
+            const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+            const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+            const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+            const bg = rgb(getComputedStyle(el).backgroundColor);
+            const texts = [...el.querySelectorAll("h2, p, a")].map((e) => {
+              const c = rgb(getComputedStyle(e).color);
+              const own = rgb(getComputedStyle(e).backgroundColor);
+              return { tag: e.tagName.toLowerCase(), ratio: bg && c && c.a === 1 ? Math.round(ratio(c, bg) * 100) / 100 : 0, plain: !own || own.a === 0 };
+            });
+            return { bg: getComputedStyle(el).backgroundColor, solid: !!bg && bg.a === 1, texts };
+          });
+          const lowest = box && box.texts.length ? Math.min(...box.texts.map((t) => t.ratio)) : 0;
+          check(!!box && box.solid && box.texts.length === 7 && box.texts.every((t) => t.plain && t.ratio >= 4.5),
+            `${label}: the ${FEW} box has a solid background, and its heading, five paragraphs and link all have a contrast of at least 4.5 to 1 against it${lowest ? " (lowest " + lowest + " to 1)" : ""}`, JSON.stringify(box));
+          const v = await axeClean(page);
+          check(!!box && v.length === 0, `${label}: axe-core finds no violations with the ${FEW} box on the page`, box ? JSON.stringify(v) : "the box is not on the page");
+          const why = await lands(page, page.getByRole("navigation", { name: "Sections of this policy" }).getByRole("link", { name: FEW, exact: true }), "#in-a-few-words");
+          check(why === "", `${label}: the contents link ${FEW} lands on the box`, why);
+          const mail = await mailtoOk(page.locator("section[aria-labelledby=in-a-few-words]"));
+          check(mail.ok, `${label}: the email address in the ${FEW} box is one link that opens an email to ${EMAIL}`, "found " + mail.n);
+          await context.close();
+        }
+      }
+    }
+  }
+
   // 7. no external requests, except that the home page may talk to EmailOctopus for the waiting list
   const offHome = externalRequests.filter((r) => r.page !== "home");
   check(offHome.length === 0, "no request left the local server from any page but the home page (no fonts, trackers or CDNs)", [...new Set(offHome.map((r) => r.page + ": " + r.url))].join(", "));

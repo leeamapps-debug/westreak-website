@@ -125,9 +125,17 @@ TREE  privacy
               - link "Support":
                 - /url: /support
   [hero]
-      - region "The short version":
-        - heading "The short version" [level=2]
-        - paragraph: WeStreak lets two people share habits and a streak. To do that, we store your account, your habits and your daily ticks, and we show some of them to the one partner you choose to pair with. Our database is in Ireland, in the European Union. We do not sell your information, we do not show adverts, we do not track you across other apps or websites, and we never use your habit titles for analytics. You can switch off anonymous usage statistics in Settings, and you can delete your account and its data at any time from inside the app.
+      - region "In a few words":
+        - heading "In a few words" [level=2]
+        - paragraph: WeStreak keeps your habits, your daily ticks and your first name so the app works.
+        - paragraph: "Only one person can see them: the partner you choose to pair with. Nobody else, and no strangers."
+        - paragraph: We never sell your information, never show adverts, and never use your habit titles for anything except showing them to you and your partner.
+        - paragraph: You can unpair at any time, and you can delete your account and everything in it from Settings.
+        - paragraph:
+          - text: If something worries you, tell us in Settings with Report a problem with your partner, or email
+          - link "info@leeamapplications.com":
+            - /url: mailto:info@leeamapplications.com
+          - text: .
 SHOT  terms-375-light.png (status 200)
 PASS  terms at 375 light: no sideways scrolling
 SHOT  terms-1280-light.png (status 200)
@@ -392,6 +400,70 @@ TAB   home page keyboard order:
 PASS  first Tab stop is the skip link
 PASS  every Tab stop shows a visible focus ring
 PASS  every link and button in the Tab order is at least 48 by 48
+PASS  W6 terms at 375 light: a screen reader meets the level 2 heading Content that is not allowed between Acceptable use and Reporting a problem with a partner
+PASS  W6 terms at 375 light: a screen reader meets the level 2 heading How we keep WeStreak safe between Reporting a problem with a partner and Not medical advice
+PASS  W6 terms at 375 light: axe-core finds no violations with the two new sections on the page
+PASS  W6 terms at 375 light: the contents link Content that is not allowed lands on its section
+PASS  W6 terms at 375 light: the contents link How we keep WeStreak safe lands on its section
+PASS  W6 terms at 375 light: the link Content that is not allowed in Acceptable use lands on its section
+PASS  W6 terms at 375 light: the email address in How we keep WeStreak safe is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 375 light: a screen reader meets the level 3 heading WeStreak says a name or habit is not allowed. as the last of the Common questions
+PASS  W6 support at 375 light: axe-core finds no violations with the new question on the page
+PASS  W6 support at 375 light: the email address in the new answer is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 375 light: the link how we keep WeStreak safe opens the terms page and lands on the How we keep WeStreak safe section
+PASS  W6 privacy at 375 light: a screen reader meets the level 2 heading In a few words first, straight before The short version
+PASS  W6 privacy at 375 light: the In a few words box has a solid background, and its heading, five paragraphs and link all have a contrast of at least 4.5 to 1 against it (lowest 8.81 to 1)
+PASS  W6 privacy at 375 light: axe-core finds no violations with the In a few words box on the page
+PASS  W6 privacy at 375 light: the contents link In a few words lands on the box
+PASS  W6 privacy at 375 light: the email address in the In a few words box is one link that opens an email to info@leeamapplications.com
+PASS  W6 terms at 1280 light: a screen reader meets the level 2 heading Content that is not allowed between Acceptable use and Reporting a problem with a partner
+PASS  W6 terms at 1280 light: a screen reader meets the level 2 heading How we keep WeStreak safe between Reporting a problem with a partner and Not medical advice
+PASS  W6 terms at 1280 light: axe-core finds no violations with the two new sections on the page
+PASS  W6 terms at 1280 light: the contents link Content that is not allowed lands on its section
+PASS  W6 terms at 1280 light: the contents link How we keep WeStreak safe lands on its section
+PASS  W6 terms at 1280 light: the link Content that is not allowed in Acceptable use lands on its section
+PASS  W6 terms at 1280 light: the email address in How we keep WeStreak safe is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 1280 light: a screen reader meets the level 3 heading WeStreak says a name or habit is not allowed. as the last of the Common questions
+PASS  W6 support at 1280 light: axe-core finds no violations with the new question on the page
+PASS  W6 support at 1280 light: the email address in the new answer is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 1280 light: the link how we keep WeStreak safe opens the terms page and lands on the How we keep WeStreak safe section
+PASS  W6 privacy at 1280 light: a screen reader meets the level 2 heading In a few words first, straight before The short version
+PASS  W6 privacy at 1280 light: the In a few words box has a solid background, and its heading, five paragraphs and link all have a contrast of at least 4.5 to 1 against it (lowest 8.81 to 1)
+PASS  W6 privacy at 1280 light: axe-core finds no violations with the In a few words box on the page
+PASS  W6 privacy at 1280 light: the contents link In a few words lands on the box
+PASS  W6 privacy at 1280 light: the email address in the In a few words box is one link that opens an email to info@leeamapplications.com
+PASS  W6 terms at 375 dark: a screen reader meets the level 2 heading Content that is not allowed between Acceptable use and Reporting a problem with a partner
+PASS  W6 terms at 375 dark: a screen reader meets the level 2 heading How we keep WeStreak safe between Reporting a problem with a partner and Not medical advice
+PASS  W6 terms at 375 dark: axe-core finds no violations with the two new sections on the page
+PASS  W6 terms at 375 dark: the contents link Content that is not allowed lands on its section
+PASS  W6 terms at 375 dark: the contents link How we keep WeStreak safe lands on its section
+PASS  W6 terms at 375 dark: the link Content that is not allowed in Acceptable use lands on its section
+PASS  W6 terms at 375 dark: the email address in How we keep WeStreak safe is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 375 dark: a screen reader meets the level 3 heading WeStreak says a name or habit is not allowed. as the last of the Common questions
+PASS  W6 support at 375 dark: axe-core finds no violations with the new question on the page
+PASS  W6 support at 375 dark: the email address in the new answer is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 375 dark: the link how we keep WeStreak safe opens the terms page and lands on the How we keep WeStreak safe section
+PASS  W6 privacy at 375 dark: a screen reader meets the level 2 heading In a few words first, straight before The short version
+PASS  W6 privacy at 375 dark: the In a few words box has a solid background, and its heading, five paragraphs and link all have a contrast of at least 4.5 to 1 against it (lowest 6.3 to 1)
+PASS  W6 privacy at 375 dark: axe-core finds no violations with the In a few words box on the page
+PASS  W6 privacy at 375 dark: the contents link In a few words lands on the box
+PASS  W6 privacy at 375 dark: the email address in the In a few words box is one link that opens an email to info@leeamapplications.com
+PASS  W6 terms at 1280 dark: a screen reader meets the level 2 heading Content that is not allowed between Acceptable use and Reporting a problem with a partner
+PASS  W6 terms at 1280 dark: a screen reader meets the level 2 heading How we keep WeStreak safe between Reporting a problem with a partner and Not medical advice
+PASS  W6 terms at 1280 dark: axe-core finds no violations with the two new sections on the page
+PASS  W6 terms at 1280 dark: the contents link Content that is not allowed lands on its section
+PASS  W6 terms at 1280 dark: the contents link How we keep WeStreak safe lands on its section
+PASS  W6 terms at 1280 dark: the link Content that is not allowed in Acceptable use lands on its section
+PASS  W6 terms at 1280 dark: the email address in How we keep WeStreak safe is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 1280 dark: a screen reader meets the level 3 heading WeStreak says a name or habit is not allowed. as the last of the Common questions
+PASS  W6 support at 1280 dark: axe-core finds no violations with the new question on the page
+PASS  W6 support at 1280 dark: the email address in the new answer is one link that opens an email to info@leeamapplications.com
+PASS  W6 support at 1280 dark: the link how we keep WeStreak safe opens the terms page and lands on the How we keep WeStreak safe section
+PASS  W6 privacy at 1280 dark: a screen reader meets the level 2 heading In a few words first, straight before The short version
+PASS  W6 privacy at 1280 dark: the In a few words box has a solid background, and its heading, five paragraphs and link all have a contrast of at least 4.5 to 1 against it (lowest 6.3 to 1)
+PASS  W6 privacy at 1280 dark: axe-core finds no violations with the In a few words box on the page
+PASS  W6 privacy at 1280 dark: the contents link In a few words lands on the box
+PASS  W6 privacy at 1280 dark: the email address in the In a few words box is one link that opens an email to info@leeamapplications.com
 PASS  no request left the local server from any page but the home page (no fonts, trackers or CDNs)
 PASS  home page: the only outside requests are to eomail5.com (seen: none)
 

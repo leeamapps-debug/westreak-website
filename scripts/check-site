@@ -502,7 +502,8 @@ W4_OTHER = {
     "terms_nudges_old": "Nudges are limited to three per habit per day, so nobody is overwhelmed.",
     "terms_nudges": "Each of you can send up to three nudges a day, so nobody is overwhelmed.",
     "terms_titles_old": "write habit titles that are",
-    "terms_titles": "write habit titles or sealed promises that are",
+    # W6 replaced this first item: it now begins "write habit titles, names or sealed promises that include".
+    "terms_titles": "write habit titles, names or sealed promises that",
     "delete_old": "the nudges and cheers you sent and received;",
     "delete": "the nudges and cheers you sent and received; the sealed promises you wrote;",
     "llms_nudges_old": "limited to three nudges per habit per day",
@@ -607,7 +608,7 @@ def check_w4_terms(root, label):
           label + ": W4 other 5, Premium lists rewards and sealed promises after the weekly recap and milestones", str(fp[1:2])[:200])
     check(W4_OLD_IN_PLACE["premium"] not in vis, label + ": W4 other 5, the old Premium list is gone")
     use = _list_items(_section(root, "acceptable-use"))
-    check(bool(use) and use[0].startswith(O["terms_titles"] + " unlawful") and vis.count(O["terms_titles"]) == 1,
+    check(bool(use) and use[0].startswith(O["terms_titles"] + " include") and vis.count(O["terms_titles"]) == 1,
           label + ": W4 other 6, Please do not covers habit titles or sealed promises", str(use[:1])[:200])
     check(O["terms_titles_old"] not in vis, label + ": W4 other 6, the old first item is gone")
 
@@ -852,6 +853,216 @@ def check_w5_invite(root, html, label):
           label + ": W5, the script chooses the store from the browser's user agent, with the touch check for an iPad that says it is a Mac")
 
 
+# ---------- content that is not allowed, how we keep WeStreak safe, the emergency line, the plain summary (W6) ----------
+# Words from WESTREAK-website-copy-safety-2026-12-01.md, approved by Liam on 1 December 2026: changes 1 to 5 on the
+# terms page, 6 and 7 on the support page, and 8 on the privacy page.
+
+W6_EMAIL = "info@leeamapplications.com"
+W6_999 = "call 999"
+W6_DANGER_OLD = "If you are in danger, call 999."
+W6_DANGER = "If you are in danger, call your local emergency number now."
+
+W6_TERMS = {
+    "use_old": "write habit titles or sealed promises that are unlawful, threatening, harassing, hateful, sexually explicit, or that share someone else's private information;",
+    "use": "write habit titles, names or sealed promises that include anything listed under Content that is not allowed, that share someone else's private information, or that contain a web address;",
+    "not_allowed": "Content that is not allowed",
+    "not_allowed_intro": "Habit titles, names and sealed promises must not contain, encourage or give instructions for any of these:",
+    "not_allowed_items": [
+        "pornographic or sexually explicit content;",
+        "suicide or self-harm;",
+        "eating disorders, or dieting in a way that could cause harm;",
+        "abusive or hateful content, including content aimed at someone because of their race, religion, sex, sexual orientation, disability or gender identity;",
+        "bullying;",
+        "violence, threats of violence, or serious injury;",
+        "taking harmful substances, including alcohol, vapes, tobacco and drugs;",
+        "dangerous stunts and challenges;",
+        "anything else that is illegal, including terrorism and the sexual abuse or exploitation of children.",
+    ],
+    "not_allowed_welcome": "Habits about cutting down, stopping, recovering or getting help are welcome. For example, Drink less alcohol, Quit vaping and Call my therapist are all fine.",
+    "remove_old": "We may remove habit titles that break these terms, and suspend or close the account responsible.",
+    "remove": "We may remove habit titles, names or sealed promises that break these terms, and suspend or close the account responsible.",
+    "safe": "How we keep WeStreak safe",
+    "safe_first": "WeStreak is for adults aged 18 and over, and only the one partner you choose can see what you write. We also do these things.",
+    # (the name each paragraph starts with, the whole paragraph)
+    "safe_named": [
+        ("The word filter.", "The word filter. When you save a habit title, a name or a sealed promise, WeStreak checks it against a list of words and phrases that break these terms, and for web addresses. If it finds one, it is not saved, and you are asked to choose different words. If you think the filter stopped something it should not have, email us at info@leeamapplications.com and we will look at it."),
+        ("When you report something.", "When you report something. We reply within 2 working days to say we have your report. We look only at the titles, names, promises and nudges involved. If something breaks these terms or the law, we remove it straight away, and we close the account responsible if the problem is serious or keeps happening. We report any child sexual abuse material to the police and the National Crime Agency. Reports about content that could harm children are dealt with first. We tell you what we did."),
+        ("Appeals.", "Appeals. If you disagree with a decision we made, or with the word filter, email us and tell us why. One of us who was not involved in the first decision will look at it again within 5 working days. If we got it wrong, we will put it right, for example by restoring a title we removed."),
+        ("Age appeals.", "Age appeals. If we close an account because we believe its owner is under 18, the owner can appeal by emailing us. One of us who was not involved in the first decision will decide within 5 working days, and we will restore the account if we got it wrong."),
+        ("Who is responsible.", "Who is responsible. Liam O'Rourke, one of WeStreak's founders, is responsible for keeping WeStreak safe and for handling reports and complaints."),
+    ],
+}
+
+W6_SUPPORT = {
+    "question": "WeStreak says a name or habit is not allowed.",
+    "answer": "WeStreak checks habit titles, names and sealed promises against a list of words that are not allowed, and for web addresses. Please choose different words. If you think it stopped something it should not have, email info@leeamapplications.com and we will look at it. Our terms explain how we keep WeStreak safe.",
+    "link_text": "how we keep WeStreak safe",
+    "link_href": "/terms#keeping-safe",
+}
+
+W6_PRIVACY = {
+    "heading": "In a few words",
+    "paras": [
+        "WeStreak keeps your habits, your daily ticks and your first name so the app works.",
+        "Only one person can see them: the partner you choose to pair with. Nobody else, and no strangers.",
+        "We never sell your information, never show adverts, and never use your habit titles for anything except showing them to you and your partner.",
+        "You can unpair at any time, and you can delete your account and everything in it from Settings.",
+        "If something worries you, tell us in Settings with Report a problem with your partner, or email info@leeamapplications.com.",
+    ],
+}
+
+
+def _doc_text(root):
+    """The body's text in reading order, so a sentence with a link inside it stays in one piece."""
+    body = root.find_all("body")
+    return norm(body[0].text()) if body else ""
+
+
+def _links(node):
+    return [(norm(a.text()), a.attrs.get("href")) for a in node.find_all("a")] if node is not None else []
+
+
+def _toc_links(root):
+    toc = [n for n in root.find_all("nav") if "toc" in (n.attrs.get("class") or "").split()]
+    return [l for li in (toc[0].find_all("li") if toc else []) for l in _links(li)[:1]]
+
+
+def _section_ids(root):
+    return [s.attrs.get("aria-labelledby") for s in _sections_in_main(root)]
+
+
+def _headed(section, hid, text):
+    h2 = section.find_all("h2") if section is not None else []
+    return len(h2) == 1 and h2[0].attrs.get("id") == hid and norm(h2[0].text()) == text
+
+
+def check_w6_terms(root, html, label):
+    T = W6_TERMS
+    vis = _doc_text(root)
+    ids = _section_ids(root)
+    toc = _toc_links(root)
+    mail = (W6_EMAIL, "mailto:" + W6_EMAIL)
+
+    # 1. Acceptable use, the first item
+    use_sec = _section(root, "acceptable-use")
+    use_ols = use_sec.find_all("ol") if use_sec is not None else []
+    use_lis = use_ols[0].find_all("li") if use_ols else []
+    first = norm(use_lis[0].text()) if use_lis else ""
+    check(first == T["use"] and vis.count(T["use"]) == 1 and len(use_lis) == 7,
+          label + ": W6 change 1, the first Acceptable use item reads as approved", first[:200])
+    check(bool(use_lis) and _links(use_lis[0]) == [(T["not_allowed"], "#not-allowed")],
+          label + ": W6 change 1, the words Content that is not allowed link to #not-allowed", str(_links(use_lis[0]) if use_lis else None))
+    check(T["use_old"] not in vis, label + ": W6 change 1, the old first item is gone")
+
+    # 2. Content that is not allowed, straight after Acceptable use
+    na = _section(root, "not-allowed")
+    check(na is not None and "acceptable-use" in ids and ids.index("not-allowed") == ids.index("acceptable-use") + 1
+          and _headed(na, "not-allowed", T["not_allowed"]),
+          label + ": W6 change 2, a section headed Content that is not allowed (id not-allowed) sits straight after Acceptable use")
+    check(_paras(na) == [T["not_allowed_intro"], T["not_allowed_welcome"]],
+          label + ": W6 change 2, the opening line and the Habits about cutting down paragraph match word for word", str(_paras(na))[:200])
+    na_ols = na.find_all("ol") if na is not None else []
+    check(len(na_ols) == 1 and _list_items(na) == T["not_allowed_items"],
+          label + ": W6 change 2, the numbered list has the nine approved items in order", str(_list_items(na))[:200])
+    na_kids = [k.tag for k in _elements(na)] if na is not None else []
+    check(na_kids == ["h2", "p", "ol", "p"] and not _links(na),
+          label + ": W6 change 2, the section is a heading, a paragraph, the list and a paragraph, with no links", str(na_kids))
+
+    # 3. Reporting a problem with a partner
+    rep = _paras(_section(root, "reporting"))
+    check(len(rep) == 1 and T["remove"] in rep[0] and vis.count(T["remove"]) == 1,
+          label + ": W6 change 3, we may remove habit titles, names or sealed promises", str(rep)[-300:])
+    check(T["remove_old"] not in vis, label + ": W6 change 3, the old remove sentence is gone")
+    check(len(rep) == 1 and rep[0].endswith("but we may look at the ones involved in a report. " + W6_DANGER) and vis.count(W6_DANGER) == 1,
+          label + ": W6 change 3, the paragraph ends " + W6_DANGER, str(rep)[-120:])
+    check(W6_DANGER_OLD not in vis, label + ": W6 change 3, the old emergency sentence is gone")
+
+    # 4. How we keep WeStreak safe, straight after Reporting a problem with a partner
+    ks = _section(root, "keeping-safe")
+    check(ks is not None and "reporting" in ids and ids.index("keeping-safe") == ids.index("reporting") + 1
+          and _headed(ks, "keeping-safe", T["safe"]),
+          label + ": W6 change 4, a section headed How we keep WeStreak safe (id keeping-safe) sits straight after Reporting a problem with a partner")
+    want = [T["safe_first"]] + [p for _name, p in T["safe_named"]]
+    check(_paras(ks) == want, label + ": W6 change 4, the six paragraphs match word for word, in order", str(_paras(ks))[:200])
+    ks_kids = [k.tag for k in _elements(ks)] if ks is not None else []
+    check(ks_kids == ["h2"] + ["p"] * 6, label + ": W6 change 4, the section is a heading and six paragraphs", str(ks_kids))
+    ks_ps = ks.find_all("p") if ks is not None else []
+    named = []
+    for p in ks_ps[1:]:
+        kids = [c for c in p.children if not (isinstance(c, str) and not c.strip())]
+        strongs = p.find_all("strong")
+        named.append(norm(strongs[0].text()) if len(strongs) == 1 and kids and kids[0] is strongs[0] else None)
+    check(named == [name for name, _p in T["safe_named"]] and not (ks_ps[0].find_all("strong") if ks_ps else [True]),
+          label + ": W6 change 4, each paragraph after the first starts with its name in a strong element", str(named))
+    check(len(ks_ps) == 6 and _links(ks_ps[1]) == [mail] and _links(ks) == [mail],
+          label + ": W6 change 4, the email address in The word filter is a mailto link, and the section has no other link", str(_links(ks)))
+
+    # 5. the contents list
+    names = [t for t, _h in toc]
+    def after(a, b, href):
+        return a in names and names.index(a) + 1 < len(toc) and toc[names.index(a) + 1] == (b, href)
+    check(after("Acceptable use", T["not_allowed"], "#not-allowed"),
+          label + ": W6 change 5, the contents list has Content that is not allowed straight after Acceptable use, linking to #not-allowed")
+    check(after("Reporting a problem with a partner", T["safe"], "#keeping-safe"),
+          label + ": W6 change 5, the contents list has How we keep WeStreak safe straight after Reporting a problem with a partner, linking to #keeping-safe")
+    check(len(toc) == 29 and [h for _t, h in toc] == ["#" + str(i) for i in ids],
+          label + ": W6 change 5, the contents list has 29 items, one per section, in the order the sections appear", "%d items, %d sections" % (len(toc), len(ids)))
+
+
+def check_w6_support(root, html, label):
+    S = W6_SUPPORT
+    vis = _doc_text(root)
+    mail = (W6_EMAIL, "mailto:" + W6_EMAIL)
+
+    # 6. Report a problem with your partner
+    rep = _paras(_section(root, "report-heading"))
+    check(len(rep) == 1 and rep[0].endswith("We look at every report. " + W6_DANGER) and vis.count(W6_DANGER) == 1,
+          label + ": W6 change 6, Report a problem with your partner ends " + W6_DANGER, str(rep)[-120:])
+    check(W6_DANGER_OLD not in vis, label + ": W6 change 6, the old emergency sentence is gone")
+
+    # 7. the new last question under Common questions
+    common = _section(root, "common-heading")
+    kids = _elements(common) if common is not None else []
+    shape = [k.tag for k in kids]
+    check(shape == ["h2"] + ["h3", "p"] * 5, label + ": W6 change 7, Common questions is a heading and five questions, each with one answer", str(shape))
+    q, a = (kids[-2], kids[-1]) if len(kids) >= 2 else (None, None)
+    check(q is not None and q.tag == "h3" and norm(q.text()) == S["question"] and vis.count(S["question"]) == 1
+          and len(kids) >= 4 and norm(kids[-4].text()) == "How do I unpair?",
+          label + ": W6 change 7, the last question, after How do I unpair?, is " + S["question"], norm(q.text()) if q is not None else "")
+    check(a is not None and a.tag == "p" and norm(a.text()) == S["answer"] and vis.count(S["answer"]) == 1,
+          label + ": W6 change 7, its answer matches word for word", norm(a.text())[:200] if a is not None else "")
+    links = _links(a) if a is not None and a.tag == "p" else []
+    check(links == [mail, (S["link_text"], S["link_href"])],
+          label + ": W6 change 7, the email address is a mailto link and the words how we keep WeStreak safe link to " + S["link_href"], str(links))
+    target = resolve_internal(S["link_href"], "support.html")
+    t_ids = {x.attrs.get("id") for x in parse(read(target)).root.walk()} if target else set()
+    check(target == "terms.html" and "keeping-safe" in t_ids,
+          label + ": W6 change 7, that link is served from terms.html, which has a section with id keeping-safe", str(target))
+
+
+def check_w6_privacy(root, html, label):
+    P = W6_PRIVACY
+    vis = _doc_text(root)
+    ids = _section_ids(root)
+    toc = _toc_links(root)
+    box = _section(root, "in-a-few-words")
+    check(box is not None and _headed(box, "in-a-few-words", P["heading"]) and "callout" in (box.attrs.get("class") or "").split(),
+          label + ": W6 change 8, a section headed In a few words (id in-a-few-words) has the class callout")
+    check(box is not None and ids[:2] == ["in-a-few-words", "short-version"],
+          label + ": W6 change 8, the In a few words box is the first section, straight before The short version", str(ids[:2]))
+    check(_paras(box) == P["paras"] and all(vis.count(p) == 1 for p in P["paras"]),
+          label + ": W6 change 8, the box's five paragraphs match word for word, in order", str(_paras(box))[:200])
+    kids = [k.tag for k in _elements(box)] if box is not None else []
+    check(kids == ["h2"] + ["p"] * 5, label + ": W6 change 8, the box is a heading and one paragraph per paragraph", str(kids))
+    ps = box.find_all("p") if box is not None else []
+    check(len(ps) == 5 and _links(ps[4]) == [(W6_EMAIL, "mailto:" + W6_EMAIL)] and len(_links(box)) == 1,
+          label + ": W6 change 8, the email address is a mailto link, and the box has no other link", str(_links(box)))
+    check(toc[:2] == [(P["heading"], "#in-a-few-words"), ("The short version", "#short-version")],
+          label + ": W6 change 8, the first contents item is In a few words, linking to #in-a-few-words", str(toc[:2]))
+    check(len(toc) == 21 and [h for _t, h in toc] == ["#" + str(i) for i in ids],
+          label + ": W6 change 8, the contents list has 21 items, one per section, in the order the sections appear", "%d items, %d sections" % (len(toc), len(ids)))
+
+
 # ---------- the checks ----------
 
 def main():
@@ -1065,6 +1276,12 @@ def main():
             check_w5_terms(root, html, label)
         if fname == "404.html":
             check_w5_invite(root, html, label)
+        if fname == "terms.html":
+            check_w6_terms(root, html, label)
+        if fname == "support.html":
+            check_w6_support(root, html, label)
+        if fname == "privacy.html":
+            check_w6_privacy(root, html, label)
 
         # JSON-LD
         ld_blocks = [s for s in root.find_all("script") if s.attrs.get("type") == "application/ld+json"]
@@ -1161,6 +1378,10 @@ def main():
     for gone in W5_GONE:
         where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if gone.lower() in norm(content).lower()]
         check(not where, "W5: no page and no llms.txt contains the words " + gone, ", ".join(where))
+
+    # W6: the emergency line must work in any country, so no page may say to call 999
+    where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if W6_999 in norm(content).lower()]
+    check(not where, "W6: no page and no llms.txt contains the words " + W6_999, ", ".join(where))
 
     # sitemap and robots
     if os.path.isfile(os.path.join(ROOT, "sitemap.xml")):
