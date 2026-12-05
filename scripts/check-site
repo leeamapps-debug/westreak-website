@@ -5,6 +5,7 @@ Run from anywhere:  python3 scripts/check-site
 Exits 0 when every check passes, 1 otherwise. Prints one line per check.
 Only the Python standard library is used.
 """
+import hashlib
 import json
 import os
 import re
@@ -1063,6 +1064,41 @@ def check_w6_privacy(root, html, label):
           label + ": W6 change 8, the contents list has 21 items, one per section, in the order the sections appear", "%d items, %d sections" % (len(toc), len(ids)))
 
 
+# ---------- the two email logos (W7) ----------
+# WeStreak's subscription and code emails load these two pictures from westreakapp.com, because email apps cannot show
+# SVG files and many block pictures attached to an email. They are copied byte for byte from
+# WeStreak/Email copy/Logos and are for emails only: no page on the site may use them.
+
+W7_EMAIL_DIR = "images/email"
+# (the file, its SHA-256)
+W7_EMAIL_LOGOS = [
+    ("images/email/westreak-email-logo.png", "4c5d6498bb18252f2d9c11cd1b5b9038187fdd766459080612d68e4b9ba8beeb"),
+    ("images/email/leeam-email-logo.png", "64d07908450eae22dcea14b96c47fe2fecef9560b0e91fd33361ed5c9deb55fa"),
+]
+
+
+def check_w7_email_logos(site_texts):
+    """One check: both logos exist, are PNG files with the approved bytes, and nothing on the site refers to them."""
+    problems = []
+    for rel, want in W7_EMAIL_LOGOS:
+        path = os.path.join(ROOT, rel)
+        if not os.path.isfile(path):
+            problems.append(rel + " is missing")
+            continue
+        if _png_size(path) is None:
+            problems.append(rel + " is not a PNG file")
+        with open(path, "rb") as f:
+            got = hashlib.sha256(f.read()).hexdigest()
+        if got != want:
+            problems.append(rel + " has SHA-256 " + got + ", not " + want)
+    used = sorted(fname for fname, content in site_texts if W7_EMAIL_DIR in content)
+    if used:
+        problems.append("referred to by " + ", ".join(used))
+    check(not problems,
+          "W7: the two email logos are in images/email, are PNG files with the approved SHA-256 values, and no page refers to them",
+          "; ".join(problems))
+
+
 # ---------- the checks ----------
 
 def main():
@@ -1382,6 +1418,9 @@ def main():
     # W6: the emergency line must work in any country, so no page may say to call 999
     where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if W6_999 in norm(content).lower()]
     check(not where, "W6: no page and no llms.txt contains the words " + W6_999, ", ".join(where))
+
+    # W7: the two email logos are published for emails to load, and no page, stylesheet, sitemap or llms.txt uses them
+    check_w7_email_logos(text_files)
 
     # sitemap and robots
     if os.path.isfile(os.path.join(ROOT, "sitemap.xml")):
