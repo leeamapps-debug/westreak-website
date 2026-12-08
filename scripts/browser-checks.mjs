@@ -75,6 +75,19 @@ async function checkWaitlistFits(page, width, label) {
   check(inside(r.box), `${label}: consent tick box is fully visible`, JSON.stringify(r.box));
 }
 
+// Pictures marked loading lazy (the app screenshots on the home page, W8) only load when they come near the screen.
+// Before a full-page screenshot, bring each one into view, wait for it, then go back to the top.
+async function loadLazyImages(page) {
+  const imgs = page.locator("img[loading=lazy]");
+  const n = await imgs.count();
+  if (n === 0) return;
+  for (let i = 0; i < n; i++) {
+    await imgs.nth(i).scrollIntoViewIfNeeded();
+    try { await imgs.nth(i).evaluate((e) => e.complete || new Promise((res) => { e.addEventListener("load", res); e.addEventListener("error", res); }), null, { timeout: 10000 }); } catch { /* a picture that will not load is reported by the W8 checks */ }
+  }
+  await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
+}
+
 // No cookie for any domain and nothing in the page's storage.
 async function checkNoCookiesOrStorage(context, page, label) {
   const cookies = await context.cookies();
@@ -91,6 +104,7 @@ try {
         const { context, page } = await newPage({ viewport: { width, height: width === 375 ? 812 : 900 }, colorScheme: scheme }, p.name);
         const resp = await page.goto(BASE + p.path, { waitUntil: "networkidle" });
         const file = `${p.name}-${width}-${scheme}.png`;
+        await loadLazyImages(page);
         await page.screenshot({ path: join(OUT, file), fullPage: true });
         log("SHOT  " + file + " (status " + resp.status() + ")");
         const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -151,6 +165,7 @@ try {
   {
     const { context, page } = await newPage({ viewport: { width: 640, height: 450 }, deviceScaleFactor: 2 }, "home");
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
+    await loadLazyImages(page);
     await page.screenshot({ path: join(OUT, "home-1280-zoom200-light.png"), fullPage: true });
     log("SHOT  home-1280-zoom200-light.png");
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -570,6 +585,99 @@ try {
           await context.close();
         }
       }
+    }
+  }
+
+  // 6c. the app screenshots on the home page (W8). At 320, 768 and 1280 wide, in light and dark: the section is on
+  // the page, every screenshot loads, nothing scrolls sideways, and axe-core finds no violations with the pictures
+  // showing. At 200 percent zoom the section still reads in order.
+  {
+    const HEADING = "A look inside WeStreak";
+    const ALTS = [
+      "Cheer each other on. Sam and Jo's shared habit grid with a 22-day streak, and a Cheer button because Jo has finished today.",
+      "Turn your keys together. A reward chest in two colours with a keyhole for each partner, and the words Tap the chest to turn your key.",
+      "Earn rewards as a pair. A 30-day streak badge, a two-colour flame with 30 inside, and a Claim achievement button.",
+      "Nudge, don't nag. One plan covers you both. The shared grid shows Jo has 1 habit left, with a Nudge button beside it.",
+      "Miss a day? You're covered. A streak save fills Friday on the shared grid, so the 25-day streak carries on.",
+      "See your week together. A weekly recap card: you two showed up 6 of 7 days, with your strongest habit together.",
+      "Fill your trophy cabinet. Claimed trophies and badges, Jo's sealed promise of dinner out, and a together card.",
+      "Built for VoiceOver. The shared habits screen in extra-large text, with the streak and Cheer button easy to read.",
+    ];
+    const SECTION = "section[aria-labelledby=screens-heading]";
+
+    // The pictures load lazily, so bring each one into view and wait until the browser has finished with it.
+    async function readScreens(page) {
+      const imgs = page.locator(SECTION + " img");
+      const n = await imgs.count();
+      for (let i = 0; i < n; i++) {
+        await imgs.nth(i).scrollIntoViewIfNeeded();
+        try { await imgs.nth(i).evaluate((e) => e.complete || new Promise((res) => { e.addEventListener("load", res); e.addEventListener("error", res); }), null, { timeout: 10000 }); } catch { /* reported below as not loaded */ }
+      }
+      return page.evaluate((sel) => {
+        const s = document.querySelector(sel);
+        if (!s) return null;
+        const list = s.querySelector("ul");
+        const pics = [...s.querySelectorAll("img")].map((e) => {
+          const r = e.getBoundingClientRect();
+          return { alt: e.alt, loaded: e.complete && e.naturalWidth > 0, natural: e.naturalWidth, file: e.currentSrc.split("/").pop(),
+            left: Math.round(r.left + scrollX), right: Math.round(r.right + scrollX), top: Math.round(r.top + scrollY), width: Math.round(r.width), height: Math.round(r.height) };
+        });
+        return { pics, pageScroll: document.documentElement.scrollWidth, listScroll: list ? list.scrollWidth : 0, listClient: list ? list.clientWidth : 0,
+          columns: new Set(pics.map((p) => p.left)).size };
+      }, SECTION);
+    }
+
+    for (const scheme of ["light", "dark"]) {
+      for (const [width, height, columns] of [[320, 640, 2], [768, 1024, 4], [1280, 900, 4]]) {
+        const { context, page } = await newPage({ viewport: { width, height }, colorScheme: scheme }, "home");
+        await page.goto(BASE + "/", { waitUntil: "networkidle" });
+        const label = `W8 home at ${width} ${scheme}`;
+        const heard = await page.getByRole("region", { name: HEADING, exact: true }).getByRole("heading", { name: HEADING, level: 2, exact: true }).count();
+        check(heard === 1, `${label}: a screen reader meets a region and a level 2 heading named ${HEADING}`, "found " + heard);
+        const s = await readScreens(page);
+        const pics = s ? s.pics : [];
+        const broken = pics.filter((p) => !p.loaded).map((p) => p.alt.slice(0, 30));
+        check(pics.length === 8 && broken.length === 0, `${label}: all eight screenshots load (natural width above zero)`, `found ${pics.length}, not loaded: ${JSON.stringify(broken)}`);
+        check(JSON.stringify(pics.map((p) => p.alt)) === JSON.stringify(ALTS), `${label}: the eight screenshots carry their approved alt text, in order`, JSON.stringify(pics.map((p) => p.alt.slice(0, 24))));
+        check(!!s && s.pageScroll <= width && s.listScroll <= s.listClient && pics.length === 8 && pics.every((p) => p.left >= 0 && p.right <= width && p.width > 0),
+          `${label}: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen`, s ? `page ${s.pageScroll}, list ${s.listScroll} of ${s.listClient}` : "the section is not on the page");
+        check(!!s && s.columns === columns, `${label}: the screenshots sit in ${columns} columns`, s ? String(s.columns) : "the section is not on the page");
+        await page.addScriptTag({ content: axeSource });
+        const v = await page.evaluate(async () => {
+          const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+          return r.violations.map((x) => ({ id: x.id, impact: x.impact, nodes: x.nodes.map((n) => n.target.join(" ")).slice(0, 5) }));
+        });
+        check(pics.length === 8 && broken.length === 0 && v.length === 0, `${label}: axe-core finds no violations with the screenshots showing`, pics.length === 8 ? JSON.stringify(v) : "the screenshots are not on the page");
+        await context.close();
+      }
+    }
+
+    // 200 percent zoom: a 1280 window at 200 percent is 640 CSS pixels wide, drawn at scale 2.
+    {
+      const { context, page } = await newPage({ viewport: { width: 640, height: 450 }, deviceScaleFactor: 2 }, "home");
+      await page.goto(BASE + "/", { waitUntil: "networkidle" });
+      const label = "W8 home at 200 percent zoom";
+      const s = await readScreens(page);
+      const pics = s ? s.pics : [];
+      check(pics.length === 8 && pics.every((p) => p.loaded) && !!s && s.pageScroll <= 640 && s.listScroll <= s.listClient,
+        `${label}: all eight screenshots load and nothing scrolls sideways`, s ? `found ${pics.length}, page ${s.pageScroll}` : "the section is not on the page");
+      // Reading order: the accessibility tree gives the heading and then the eight pictures in the approved order,
+      // and on screen each picture comes after the one before it, left to right and then down.
+      const region = page.getByRole("region", { name: HEADING, exact: true });
+      const snap = (await region.count()) === 1 ? await region.ariaSnapshot() : "";
+      // A name with a colon in it makes the snapshot wrap the whole line in single quotes, doubling any apostrophe.
+      const names = [];
+      for (const line of snap.split("\n")) {
+        const m = line.match(/^\s*- (')?(heading|img) "((?:[^"\\]|\\.)*)"/);
+        if (!m) continue;
+        const name = m[3].replace(/\\(.)/g, "$1");
+        names.push(m[2] + ": " + (m[1] ? name.replace(/''/g, "'") : name));
+      }
+      check(JSON.stringify(names) === JSON.stringify(["heading: " + HEADING, ...ALTS.map((a) => "img: " + a)]),
+        `${label}: a screen reader hears the heading and then the eight screenshots in the approved order`, JSON.stringify(names.map((n) => n.slice(0, 30))));
+      const inOrder = pics.length === 8 && pics.every((p, i) => i === 0 || p.top > pics[i - 1].top + 1 || (Math.abs(p.top - pics[i - 1].top) <= 1 && p.left > pics[i - 1].left));
+      check(inOrder, `${label}: on screen the screenshots run left to right and then down, in the same order`, JSON.stringify(pics.map((p) => [p.left, p.top])));
+      await context.close();
     }
   }
 

@@ -1099,6 +1099,211 @@ def check_w7_email_logos(site_texts):
           "; ".join(problems))
 
 
+# ---------- app screenshots on the home page, the business address, the US transfer safeguards (W8) ----------
+# Words from WESTREAK-website-copy-screenshots-and-address-2026-12-08.md, approved by Liam on 8 December 2026:
+# change 1 on the home page, change 2 on the privacy, terms and delete account pages, changes 3 to 5 on the privacy page.
+
+W8_HEADING = "A look inside WeStreak"
+W8_PLACEHOLDER = "Store screenshots go here once they exist"
+W8_SCREENS_DIR = "images/screens"
+# The pictures are WebP at quality 82. The Mac that made them had no cwebp and its sips cannot write WebP, and JPEG
+# from sips could not get under the size limits without dropping below quality 70, so they were written with
+# Python's Pillow library, which was already installed.
+W8_EXT = "webp"
+W8_LIMITS = {400: 70 * 1000, 800: 160 * 1000}  # bytes: each 400-wide file under 70 KB, each 800-wide file under 160 KB
+# (the number and word each picture file carries, its approved alt text), in the approved order
+W8_SCREENS = [
+    ("01-cheer", "Cheer each other on. Sam and Jo's shared habit grid with a 22-day streak, and a Cheer button because Jo has finished today."),
+    ("02-keys", "Turn your keys together. A reward chest in two colours with a keyhole for each partner, and the words Tap the chest to turn your key."),
+    ("03-rewards", "Earn rewards as a pair. A 30-day streak badge, a two-colour flame with 30 inside, and a Claim achievement button."),
+    ("04-nudge", "Nudge, don't nag. One plan covers you both. The shared grid shows Jo has 1 habit left, with a Nudge button beside it."),
+    ("05-save", "Miss a day? You're covered. A streak save fills Friday on the shared grid, so the 25-day streak carries on."),
+    ("06-recap", "See your week together. A weekly recap card: you two showed up 6 of 7 days, with your strongest habit together."),
+    ("07-trophies", "Fill your trophy cabinet. Claimed trophies and badges, Jo's sealed promise of dinner out, and a together card."),
+    ("08-access", "Built for VoiceOver. The shared habits screen in extra-large text, with the streak and Cheer button easy to read."),
+]
+
+W8_ADDRESS = "Lytchett House, 13 Freeland Park, Wareham Road, Poole, Dorset, BH16 6FA"
+W8_LEAVES_START = "Our database, usage statistics and crash reports are kept in the European Union, which the UK recognises as giving adequate protection. Some providers are based in the United States and may access or process information there: Convex, Superwall, Expo and Resend."
+W8_SAFEGUARDS = "When they do, we rely on these safeguards: for Convex and Superwall, the UK Addendum to the EU standard contractual clauses, which is part of their data processing agreements; for Expo and Resend, the UK-US Data Bridge, because both are certified under the UK Extension to the EU-US Data Privacy Framework."
+W8_ZOHO = "Zoho hosts our email inbox, info@leeamapplications.com, on its European Union service, so it holds any email you send us."
+W8_ZOHO_OLD = "info@leeamapplications.com, so it holds any email you send us."
+# The gaps that stay: for each page, what the line holding each remaining tbc span starts with, in page order.
+W8_TBC_LEFT = {
+    "index.html": [],
+    "support.html": [],
+    "404.html": [],
+    "privacy.html": ["Effective date:", "ICO registration number:", "When you delete your account:",
+                     "Anonymous usage statistics:", "Crash and performance reports:"],
+    "terms.html": ["Effective date:"],
+    "delete-account.html": ["Backups.", "Anonymous usage statistics and crash reports.",
+                            "Anonymous usage statistics and crash reports."],
+}
+W8_TBC_TOTAL = 9
+# Words from the four build notes that W8 answers. No HTML comment on any page may still hold them.
+W8_NOTES_GONE = ["Superwall's documentation", "Zoho's EU or US service", "UK-US Data Bridge",
+                 "standard contractual clauses", "ico.org.uk"]
+# (the page, words from a comment that must stay)
+W8_NOTES_KEPT = [
+    ("terms.html", "New subscription rules start in the UK on 1 January 2027"),
+    ("index.html", "Launch day: replace the two plain lines below with the official App Store and Google Play badges"),
+]
+
+
+def _webp_info(path):
+    """(width, height, has_metadata) for a WebP file, or None. Metadata means an EXIF or XMP block."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    if len(data) < 30 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        return None
+    pos, size, meta = 12, None, False
+    while pos + 8 <= len(data):
+        kind = data[pos:pos + 4]
+        n = struct.unpack("<I", data[pos + 4:pos + 8])[0]
+        body = data[pos + 8:pos + 8 + n]
+        if kind == b"VP8 " and len(body) >= 10 and body[3:6] == b"\x9d\x01\x2a":
+            w, h = struct.unpack("<HH", body[6:10])
+            size = size or (w & 0x3FFF, h & 0x3FFF)
+        elif kind == b"VP8L" and len(body) >= 5 and body[0] == 0x2F:
+            bits = struct.unpack("<I", body[1:5])[0]
+            size = size or ((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
+        elif kind == b"VP8X" and len(body) >= 10:
+            size = (1 + int.from_bytes(body[4:7], "little"), 1 + int.from_bytes(body[7:10], "little"))
+        elif kind in (b"EXIF", b"XMP "):
+            meta = True
+        pos += 8 + n + (n & 1)
+    return (size[0], size[1], meta) if size else None
+
+
+def _tbc_spans(root):
+    return [n for n in root.walk() if n.tag == "span" and "tbc" in (n.attrs.get("class") or "").split()]
+
+
+def check_w8_home(root, html, label):
+    """Change 1: the screenshots section, between the waiting list and How WeStreak works."""
+    ids = _section_ids(root)
+    sec = _section(root, "screens-heading")
+    check(sec is not None and _headed(sec, "screens-heading", W8_HEADING),
+          label + ": W8 change 1, a section labelled by its h2 (id screens-heading) is headed " + W8_HEADING)
+    check(sec is not None and "waiting-list-heading" in ids and "how-heading" in ids
+          and ids.index("screens-heading") == ids.index("waiting-list-heading") + 1
+          and ids.index("how-heading") == ids.index("screens-heading") + 1,
+          label + ": W8 change 1, the section sits between the waiting list and How WeStreak works", str(ids[:4]))
+    check(W8_PLACEHOLDER not in html, label + ": W8 change 1, the placeholder comment about store screenshots is gone")
+    kids = _elements(sec) if sec is not None else []
+    ul = kids[1] if len(kids) == 2 and kids[1].tag == "ul" else None
+    check([k.tag for k in kids] == ["h2", "ul"] and "screens" in (ul.attrs.get("class") or "").split() and ul.attrs.get("role") == "list",
+          label + ": W8 change 1, the section is the heading and one list with class screens and role list, with no paragraph",
+          str([k.tag for k in kids]))
+    lis = [k for k in _elements(ul) if k.tag == "li"] if ul is not None else []
+    imgs = sec.find_all("img") if sec is not None else []
+    check(len(lis) == 8 and len(imgs) == 8 and ul is not None and len(_elements(ul)) == 8
+          and all(len(_elements(li)) == 1 and _elements(li)[0].tag == "img" and not norm(li.text()) for li in lis),
+          label + ": W8 change 1, the list has exactly eight items, each holding one img and nothing else",
+          "%d items, %d imgs" % (len(lis), len(imgs)))
+    extras = [t for t in ("a", "figure", "figcaption", "picture", "button", "video", "script") if sec is not None and sec.find_all(t)]
+    check(sec is not None and not extras, label + ": W8 change 1, the section has no link, caption, button or anything that moves", str(extras))
+
+    for i, (slug, alt) in enumerate(W8_SCREENS):
+        a = imgs[i].attrs if i < len(imgs) else {}
+        name = "picture %d (%s)" % (i + 1, slug)
+        rel = {w: "%s/westreak-screen-%s-%d.%s" % (W8_SCREENS_DIR, slug, w, W8_EXT) for w in (400, 800)}
+        check(a.get("alt") == alt, label + ": W8 change 1, " + name + " comes in the approved order with its approved alt text", str(a.get("alt")))
+        check(a.get("src") == "/" + rel[400] and norm(a.get("srcset") or "") == "/%s 400w, /%s 800w" % (rel[400], rel[800]) and bool(norm(a.get("sizes") or "")),
+              label + ": W8 change 1, " + name + " has the 400-wide copy as its src, a srcset naming the 400 and 800 copies, and a sizes attribute",
+              str((a.get("src"), a.get("srcset"), a.get("sizes"))))
+        check(a.get("loading") == "lazy" and a.get("decoding") == "async",
+              label + ": W8 change 1, " + name + " has loading lazy and decoding async", str((a.get("loading"), a.get("decoding"))))
+        info = {}
+        for w in (400, 800):
+            path = os.path.join(ROOT, rel[w])
+            info[w] = _webp_info(path) if os.path.isfile(path) else None
+            nbytes = os.path.getsize(path) if os.path.isfile(path) else 0
+            check(info[w] is not None and info[w][0] == w and 0 < nbytes < W8_LIMITS[w] and not info[w][2],
+                  "%s: W8, the file exists, is a WebP picture %d pixels wide with no metadata, and is under %d KB" % (rel[w], w, W8_LIMITS[w] // 1000),
+                  "missing" if info[w] is None else "%d by %d, %d bytes, metadata %s" % (info[w][0], info[w][1], nbytes, info[w][2]))
+        true = info[400]
+        check(true is not None and a.get("width") == "400" and a.get("height") == str(true[1])
+              and info[800] is not None and abs(info[800][1] - 2 * true[1]) <= 1,
+              label + ": W8 change 1, " + name + " has width and height attributes giving the true size of the 400-wide copy",
+              "width %r height %r, file %r" % (a.get("width"), a.get("height"), true))
+    folder = os.path.join(ROOT, W8_SCREENS_DIR)
+    found = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    want = sorted("westreak-screen-%s-%d.%s" % (slug, w, W8_EXT) for slug, _alt in W8_SCREENS for w in (400, 800))
+    check(found == want, W8_SCREENS_DIR + ": W8, holds exactly the sixteen picture files", str(found))
+
+
+def check_w8_privacy(root, html, label):
+    """Changes 2 to 4 on the privacy page: the address, the safeguards sentence and the Zoho item."""
+    vis = _doc_text(root)
+    who = _paras(_section(root, "who-we-are"))
+    check(len(who) == 4 and who[1] == "Postal address: Leeam Applications, " + W8_ADDRESS and vis.count(W8_ADDRESS) == 1,
+          label + ": W8 change 2, Who we are gives the postal address as approved, once", str(who[1:2]))
+    leaves_sec = _section(root, "leaves-uk")
+    leaves = _paras(leaves_sec)
+    check(len(leaves) == 2 and leaves[0] == W8_LEAVES_START + " " + W8_SAFEGUARDS and vis.count(W8_SAFEGUARDS) == 1,
+          label + ": W8 change 3, the safeguards sentence reads as approved, straight after the list of US providers", str(leaves[:1])[-320:])
+    check(leaves_sec is not None and not _tbc_spans(leaves_sec) and not _links(leaves_sec),
+          label + ": W8 change 3, When your information leaves the UK has no gap left and the sentence is plain text")
+    who_sec = _section(root, "who-helps")
+    ols = who_sec.find_all("ol") if who_sec is not None else []
+    lis = ols[0].find_all("li") if ols else []
+    zoho = [li for li in lis if norm(li.text()).startswith("Zoho hosts our email inbox")]
+    check(len(zoho) == 1 and norm(zoho[0].text()) == W8_ZOHO and vis.count(W8_ZOHO) == 1,
+          label + ": W8 change 4, the Zoho item says it is Zoho's European Union service, as approved", str([norm(z.text()) for z in zoho]))
+    check(len(zoho) == 1 and _links(zoho[0]) == [(W6_EMAIL, "mailto:" + W6_EMAIL)],
+          label + ": W8 change 4, the email address in the Zoho item is still a mailto link", str(_links(zoho[0]) if zoho else None))
+    check(W8_ZOHO_OLD not in vis, label + ": W8 change 4, the old Zoho wording is gone")
+
+
+def check_w8_terms(root, html, label):
+    """Change 2 on the terms page: the address, in three places."""
+    vis = _doc_text(root)
+    who = _paras(_section(root, "who-we-are"))
+    check(len(who) >= 2 and who[1] == "Address: Leeam Applications, " + W8_ADDRESS + " Email: " + W6_EMAIL + " Support: westreakapp.com/support",
+          label + ": W8 change 2, Who we are gives the address as approved", str(who[1:2]))
+    named = "are: Liam O'Rourke and Lee Roberts, in partnership, trading as Leeam Applications, " + W8_ADDRESS + ", " + W6_EMAIL + "."
+    check(vis.count(named) == 1, label + ": W8 change 2, the sentence with our name, address and contact details gives the address")
+    contact = "Liam O'Rourke and Lee Roberts, in partnership, trading as Leeam Applications. " + W8_ADDRESS + ". " + W6_EMAIL
+    check(vis.count(contact) == 1, label + ": W8 change 2, the contact line near the end gives the address")
+    check(vis.count(W8_ADDRESS) == 3, label + ": W8 change 2, the address appears exactly three times", "found %d" % vis.count(W8_ADDRESS))
+
+
+def check_w8_delete(root, html, label):
+    """Change 2 on the delete account page: the address in the line naming WeStreak's maker."""
+    vis = _doc_text(root)
+    line = "WeStreak: Habit Tracker for 2, by Leeam Applications, the trading name of Liam O'Rourke and Lee Roberts, in partnership, " + W8_ADDRESS + "."
+    metas = [norm(p.text()) for p in root.find_all("p") if "meta" in (p.attrs.get("class") or "").split()]
+    check(line in metas and vis.count(W8_ADDRESS) == 1,
+          label + ": W8 change 2, the line naming WeStreak's maker gives the address, once", str(metas)[-260:])
+
+
+def check_w8_gaps_and_notes(parsed):
+    """The nine gaps that stay, and the build notes: four answered and removed, the others kept."""
+    total = 0
+    for fname, want in W8_TBC_LEFT.items():
+        root = parsed[fname].root if fname in parsed else None
+        spans = _tbc_spans(root) if root is not None else []
+        total += len(spans)
+        starts = [norm(s.parent.text()) for s in spans]
+        ok = len(spans) == len(want) and all(t.startswith(w) for t, w in zip(starts, want)) and all(norm(s.text()) == TBC for s in spans)
+        check(root is not None and ok,
+              fname + ": W8, has exactly %d gap%s left%s" % (len(want), "" if len(want) == 1 else "s", (": " + ", ".join(want)) if want else ""),
+              "found %d: %s" % (len(spans), [t[:45] for t in starts]))
+    check(total == W8_TBC_TOTAL, "W8: the site has exactly %d gaps left in spans with class tbc" % W8_TBC_TOTAL, "found %d" % total)
+    for words in W8_NOTES_GONE:
+        where = sorted(f for f, p in parsed.items() if any(words in norm(c) for c in p.comments))
+        check(not where, "W8 change 5: no build note on any page mentions " + words, ", ".join(where))
+    notes = [c for c in parsed["privacy.html"].comments if "Build note" in c] if "privacy.html" in parsed else ["missing"]
+    check(not notes, "W8 change 5: the privacy page has no build note left", str(len(notes)))
+    for fname, words in W8_NOTES_KEPT:
+        kept = fname in parsed and sum(1 for c in parsed[fname].comments if words in norm(c)) == 1
+        check(kept, "W8: %s still has its note beginning %s" % (fname, words[:44]))
+
+
 # ---------- the checks ----------
 
 def main():
@@ -1318,6 +1523,14 @@ def main():
             check_w6_support(root, html, label)
         if fname == "privacy.html":
             check_w6_privacy(root, html, label)
+        if fname == "index.html":
+            check_w8_home(root, html, label)
+        if fname == "privacy.html":
+            check_w8_privacy(root, html, label)
+        if fname == "terms.html":
+            check_w8_terms(root, html, label)
+        if fname == "delete-account.html":
+            check_w8_delete(root, html, label)
 
         # JSON-LD
         ld_blocks = [s for s in root.find_all("script") if s.attrs.get("type") == "application/ld+json"]
@@ -1363,6 +1576,9 @@ def main():
             else:
                 bad.append("missing")
             check(not bad, label + ": MobileApplication fields as specified", str(bad))
+
+    # W8: nine gaps stay, four build notes are answered and gone, the other notes stay
+    check_w8_gaps_and_notes(parsed)
 
     check(len(titles) == len(set(titles)), "titles are unique across pages")
     check(len(descs) == len(set(descs)), "meta descriptions are unique across pages")

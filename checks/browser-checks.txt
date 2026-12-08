@@ -464,6 +464,45 @@ PASS  W6 privacy at 1280 dark: the In a few words box has a solid background, an
 PASS  W6 privacy at 1280 dark: axe-core finds no violations with the In a few words box on the page
 PASS  W6 privacy at 1280 dark: the contents link In a few words lands on the box
 PASS  W6 privacy at 1280 dark: the email address in the In a few words box is one link that opens an email to info@leeamapplications.com
+PASS  W8 home at 320 light: a screen reader meets a region and a level 2 heading named A look inside WeStreak
+PASS  W8 home at 320 light: all eight screenshots load (natural width above zero)
+PASS  W8 home at 320 light: the eight screenshots carry their approved alt text, in order
+PASS  W8 home at 320 light: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen
+PASS  W8 home at 320 light: the screenshots sit in 2 columns
+PASS  W8 home at 320 light: axe-core finds no violations with the screenshots showing
+PASS  W8 home at 768 light: a screen reader meets a region and a level 2 heading named A look inside WeStreak
+PASS  W8 home at 768 light: all eight screenshots load (natural width above zero)
+PASS  W8 home at 768 light: the eight screenshots carry their approved alt text, in order
+PASS  W8 home at 768 light: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen
+PASS  W8 home at 768 light: the screenshots sit in 4 columns
+PASS  W8 home at 768 light: axe-core finds no violations with the screenshots showing
+PASS  W8 home at 1280 light: a screen reader meets a region and a level 2 heading named A look inside WeStreak
+PASS  W8 home at 1280 light: all eight screenshots load (natural width above zero)
+PASS  W8 home at 1280 light: the eight screenshots carry their approved alt text, in order
+PASS  W8 home at 1280 light: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen
+PASS  W8 home at 1280 light: the screenshots sit in 4 columns
+PASS  W8 home at 1280 light: axe-core finds no violations with the screenshots showing
+PASS  W8 home at 320 dark: a screen reader meets a region and a level 2 heading named A look inside WeStreak
+PASS  W8 home at 320 dark: all eight screenshots load (natural width above zero)
+PASS  W8 home at 320 dark: the eight screenshots carry their approved alt text, in order
+PASS  W8 home at 320 dark: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen
+PASS  W8 home at 320 dark: the screenshots sit in 2 columns
+PASS  W8 home at 320 dark: axe-core finds no violations with the screenshots showing
+PASS  W8 home at 768 dark: a screen reader meets a region and a level 2 heading named A look inside WeStreak
+PASS  W8 home at 768 dark: all eight screenshots load (natural width above zero)
+PASS  W8 home at 768 dark: the eight screenshots carry their approved alt text, in order
+PASS  W8 home at 768 dark: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen
+PASS  W8 home at 768 dark: the screenshots sit in 4 columns
+PASS  W8 home at 768 dark: axe-core finds no violations with the screenshots showing
+PASS  W8 home at 1280 dark: a screen reader meets a region and a level 2 heading named A look inside WeStreak
+PASS  W8 home at 1280 dark: all eight screenshots load (natural width above zero)
+PASS  W8 home at 1280 dark: the eight screenshots carry their approved alt text, in order
+PASS  W8 home at 1280 dark: no sideways scrolling, on the page or inside the section, and every screenshot sits inside the screen
+PASS  W8 home at 1280 dark: the screenshots sit in 4 columns
+PASS  W8 home at 1280 dark: axe-core finds no violations with the screenshots showing
+PASS  W8 home at 200 percent zoom: all eight screenshots load and nothing scrolls sideways
+PASS  W8 home at 200 percent zoom: a screen reader hears the heading and then the eight screenshots in the approved order
+PASS  W8 home at 200 percent zoom: on screen the screenshots run left to right and then down, in the same order
 PASS  no request left the local server from any page but the home page (no fonts, trackers or CDNs)
 PASS  home page: the only outside requests are to eomail5.com (seen: none)
 
