@@ -886,7 +886,7 @@ W6_TERMS = {
         ("The word filter.", "The word filter. When you save a habit title, a name or a sealed promise, WeStreak checks it against a list of words and phrases that break these terms, and for web addresses. If it finds one, it is not saved, and you are asked to choose different words. If you think the filter stopped something it should not have, email us at info@leeamapplications.com and we will look at it."),
         ("When you report something.", "When you report something. We reply within 2 working days to say we have your report. We look only at the titles, names, promises and nudges involved. If something breaks these terms or the law, we remove it straight away, and we close the account responsible if the problem is serious or keeps happening. We report any child sexual abuse material to the police and the National Crime Agency. Reports about content that could harm children are dealt with first. We tell you what we did."),
         ("Appeals.", "Appeals. If you disagree with a decision we made, or with the word filter, email us and tell us why. One of us who was not involved in the first decision will look at it again within 5 working days. If we got it wrong, we will put it right, for example by restoring a title we removed."),
-        ("Age appeals.", "Age appeals. If we close an account because we believe its owner is under 18, the owner can appeal by emailing us. One of us who was not involved in the first decision will decide within 5 working days, and we will restore the account if we got it wrong."),
+        ("Age appeals.", "Age appeals. Before we close an account because we believe its owner is under 18, we email the address on the account and give 14 days to show us we got it wrong. One of us who was not involved in the first decision will decide. If the owner does not reply, or the appeal does not succeed, we close the account and delete its data."),  # reworded by W10
         ("Who is responsible.", "Who is responsible. Liam O'Rourke, one of WeStreak's founders, is responsible for keeping WeStreak safe and for handling reports and complaints."),
     ],
 }
@@ -1393,6 +1393,32 @@ def check_w9(parsed, pages_html):
     check(counts == {"privacy.html": 1}, "W9: the ICO number " + W9_ICO + " appears exactly once, on the privacy page", str(counts))
 
 
+# ---------- two follow-up fixes on the terms page (W10) ----------
+# Words from WESTREAK-website-copy-W10-2026-12-12.md, both changes approved by Liam on 12 December 2026.
+
+# (number, the new words, the old words), all on terms.html
+W10_CHANGES = [
+    (1, "We will remind you by email and notification 2 days before your free week ends.",
+     "We will remind you by notification 2 days before your free week ends."),
+    (2, "Age appeals. Before we close an account because we believe its owner is under 18, we email the address on the account and give 14 days to show us we got it wrong. One of us who was not involved in the first decision will decide. If the owner does not reply, or the appeal does not succeed, we close the account and delete its data.",
+     "Age appeals. If we close an account because we believe its owner is under 18, the owner can appeal by emailing us. One of us who was not involved in the first decision will decide within 5 working days, and we will restore the account if we got it wrong."),
+]
+W10_GONE_EVERYWHERE = ["remind you by notification", "restore the account if we got it wrong"]
+
+
+def check_w10(parsed, pages_html):
+    """The two approved changes on the terms page, and the words that no page may say any more."""
+    terms = _doc_text(parsed["terms.html"].root)
+    for n, new, old in W10_CHANGES:
+        check(terms.count(new) == 1, "terms.html: W10 change %d, the approved words appear exactly once: %s" % (n, new[:60]),
+              "found %d" % terms.count(new))
+        check(old not in terms, "terms.html: W10 change %d, the old words are gone: %s" % (n, old[:60]))
+    text = {f: _doc_text(p.root) for f, p in parsed.items()}
+    for words in W10_GONE_EVERYWHERE:
+        where = sorted(f for f, h in pages_html.items() if words in norm(h).lower() or words in text.get(f, "").lower())
+        check(not where, "W10: no page says " + words, ", ".join(where))
+
+
 # ---------- the checks ----------
 
 def main():
@@ -1674,6 +1700,12 @@ def main():
         check_w9(parsed, dict(all_text_for_phrases))
     else:
         check(False, "W9: every page is there to be checked")
+
+    # W10: the free week reminder and the age appeals on the terms page
+    if "terms.html" in parsed:
+        check_w10(parsed, dict(all_text_for_phrases))
+    else:
+        check(False, "W10: the terms page is there to be checked")
 
     check(len(titles) == len(set(titles)), "titles are unique across pages")
     check(len(descs) == len(set(descs)), "meta descriptions are unique across pages")
