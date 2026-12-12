@@ -681,6 +681,38 @@ try {
     }
   }
 
+  // 6d. the last gaps and corrections (W9). The privacy, delete account and terms pages at 320, 375 and 1280 wide, in
+  // light and dark: no gap is left in the words on the page, the corrected words show, and axe-core finds no violations.
+  {
+    const NEW_WORDS = {
+      privacy: ["ICO registration number: ZC323699", "Habits above your plan's limit:", "with Privacy complaint in the subject."],
+      "delete-account": ["We will never ask you for a code or a password.", "Deleting your account also signs you out on every device."],
+      terms: ["we will close it and delete its data.", "Stored habits are not a backup."],
+    };
+    for (const [name, words] of Object.entries(NEW_WORDS)) {
+      for (const scheme of ["light", "dark"]) {
+        for (const width of [320, 375, 1280]) {
+          const { context, page } = await newPage({ viewport: { width, height: width === 1280 ? 900 : 812 }, colorScheme: scheme }, name);
+          await page.goto(BASE + "/" + name, { waitUntil: "networkidle" });
+          const label = `W9 ${name} at ${width} ${scheme}`;
+          const text = await page.evaluate(() => document.querySelector("main").innerText.replace(/\s+/g, " "));
+          const missing = words.filter((w) => !text.includes(w));
+          check(missing.length === 0, `${label}: the corrected words show`, JSON.stringify(missing));
+          check(!/to be confirmed/i.test(text), `${label}: nothing on the page is still to be confirmed`);
+          const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
+          await page.addScriptTag({ content: axeSource });
+          const v = await page.evaluate(async () => {
+            const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+            return r.violations.map((x) => ({ id: x.id, impact: x.impact, nodes: x.nodes.map((n) => n.target.join(" ")).slice(0, 5) }));
+          });
+          check(missing.length === 0 && v.length === 0 && scrollW <= width, `${label}: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page`,
+            missing.length ? "the corrected words are not on the page" : JSON.stringify(v) + " scrollWidth " + scrollW);
+          await context.close();
+        }
+      }
+    }
+  }
+
   // 7. no external requests, except that the home page may talk to EmailOctopus for the waiting list
   const offHome = externalRequests.filter((r) => r.page !== "home");
   check(offHome.length === 0, "no request left the local server from any page but the home page (no fonts, trackers or CDNs)", [...new Set(offHome.map((r) => r.page + ": " + r.url))].join(", "));

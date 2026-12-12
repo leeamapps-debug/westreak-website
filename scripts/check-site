@@ -470,8 +470,6 @@ def check_privacy_waiting_list(root, label):
     web = by_id.get("website")
     web_text = norm(web.text()) if web is not None else ""
     check(P["website"] in web_text, label + ": Our website says the form sets no cookies either", web_text[:120])
-    # The effective date line is unchanged
-    check("Effective date: " + TBC in vis, label + ": the effective date line still says to be confirmed")
 
 
 # ---------- nudges that name habits, sealed promises and rewards (W4) ----------
@@ -554,7 +552,7 @@ def check_privacy_w4(root, html, label):
     check(P["partner_old"] not in vis, label + ": W4 privacy 3, the old ending of that paragraph is gone")
     # 4. A note on habits about your health, at the end of the paragraph
     health = _paras(_section(root, "health"))
-    check(len(health) == 1 and health[0].endswith("or use a title only you understand. " + P["health"]) and vis.count(P["health"]) == 1,
+    check(len(health) == 1 and health[0].endswith("use a title only you understand. " + P["health"]) and vis.count(P["health"]) == 1,
           label + ": W4 privacy 4, the health note ends with the lock screen sentences", str(health)[-200:])
     # 5. Why we use your information, second item
     why = _list_items(_section(root, "why"))
@@ -570,8 +568,9 @@ def check_privacy_w4(root, html, label):
     # 7. How long we keep your information, straight after the ended pair item
     keep = _list_items(_section(root, "how-long"))
     e_i = next((i for i, t in enumerate(keep) if t.startswith("Information from a pair that has ended")), -1)
-    check(e_i >= 0 and e_i + 1 < len(keep) and keep[e_i + 1] == P["keep"] and vis.count(P["keep"]) == 1,
-          label + ": W4 privacy 7, How long we keep your information lists Sealed promises straight after the ended pair", str(keep[e_i + 1:e_i + 2])[:200])
+    after_pair = [t for t in keep[e_i + 1:e_i + 3] if t != W9_STORED_PRIVACY] if e_i >= 0 else []
+    check(after_pair[:1] == [P["keep"]] and vis.count(P["keep"]) == 1,
+          label + ": W4 privacy 7, How long we keep your information lists Sealed promises after the ended pair, with only the W9 line allowed between", str(after_pair)[:200])
 
 
 def check_w4_home(root, label):
@@ -604,7 +603,7 @@ def check_w4_terms(root, label):
           label + ": W4 other 4, the nudge limit is three a day for each of you", str(pairing[2:3])[:200])
     check(O["terms_nudges_old"] not in vis, label + ": W4 other 4, the old nudge limit sentence is gone")
     fp = _paras(_section(root, "free-and-premium"))
-    check(len(fp) > 1 and fp[1].startswith("Premium:") and (O["premium"] + " more habits, and six more grid colours.") in fp[1]
+    check(len(fp) > 1 and fp[1].startswith("Premium:") and O["premium"] in fp[1]
           and vis.count(O["premium"]) == 1,
           label + ": W4 other 5, Premium lists rewards and sealed promises after the weekly recap and milestones", str(fp[1:2])[:200])
     check(W4_OLD_IN_PLACE["premium"] not in vis, label + ": W4 other 5, the old Premium list is gone")
@@ -711,7 +710,6 @@ def check_w5_privacy(root, html, label):
     check(len(partner) == 4 and partner[1] == W5["privacy_second"],
           label + ": W5 change 4, the second paragraph ends at not your habits or ticks", str(partner[1:2])[:300])
     check(W5["privacy_deleted"] not in html, label + ": W5 change 4, the never shown to your partner sentence is gone")
-    check("Effective date: " + TBC in vis, label + ": W5, the effective date line is unchanged")
 
 
 def check_w5_terms(root, html, label):
@@ -725,7 +723,6 @@ def check_w5_terms(root, html, label):
           label + ": W5 change 6, Pairing with a partner says all your habits, both shared and just for you", str(pairing[1:2])[:400])
     check(W5["terms_pair_old"] not in html and W5["terms_deleted"] not in html,
           label + ": W5 change 6, the old words and the stay private sentence are gone")
-    check("Effective date: " + TBC in vis, label + ": W5, the effective date line is unchanged")
 
 
 def check_w5_llms(llms):
@@ -1128,18 +1125,6 @@ W8_LEAVES_START = "Our database, usage statistics and crash reports are kept in 
 W8_SAFEGUARDS = "When they do, we rely on these safeguards: for Convex and Superwall, the UK Addendum to the EU standard contractual clauses, which is part of their data processing agreements; for Expo and Resend, the UK-US Data Bridge, because both are certified under the UK Extension to the EU-US Data Privacy Framework."
 W8_ZOHO = "Zoho hosts our email inbox, info@leeamapplications.com, on its European Union service, so it holds any email you send us."
 W8_ZOHO_OLD = "info@leeamapplications.com, so it holds any email you send us."
-# The gaps that stay: for each page, what the line holding each remaining tbc span starts with, in page order.
-W8_TBC_LEFT = {
-    "index.html": [],
-    "support.html": [],
-    "404.html": [],
-    "privacy.html": ["Effective date:", "ICO registration number:", "When you delete your account:",
-                     "Anonymous usage statistics:", "Crash and performance reports:"],
-    "terms.html": ["Effective date:"],
-    "delete-account.html": ["Backups.", "Anonymous usage statistics and crash reports.",
-                            "Anonymous usage statistics and crash reports."],
-}
-W8_TBC_TOTAL = 9
 # Words from the four build notes that W8 answers. No HTML comment on any page may still hold them.
 W8_NOTES_GONE = ["Superwall's documentation", "Zoho's EU or US service", "UK-US Data Bridge",
                  "standard contractual clauses", "ico.org.uk"]
@@ -1281,19 +1266,8 @@ def check_w8_delete(root, html, label):
           label + ": W8 change 2, the line naming WeStreak's maker gives the address, once", str(metas)[-260:])
 
 
-def check_w8_gaps_and_notes(parsed):
-    """The nine gaps that stay, and the build notes: four answered and removed, the others kept."""
-    total = 0
-    for fname, want in W8_TBC_LEFT.items():
-        root = parsed[fname].root if fname in parsed else None
-        spans = _tbc_spans(root) if root is not None else []
-        total += len(spans)
-        starts = [norm(s.parent.text()) for s in spans]
-        ok = len(spans) == len(want) and all(t.startswith(w) for t, w in zip(starts, want)) and all(norm(s.text()) == TBC for s in spans)
-        check(root is not None and ok,
-              fname + ": W8, has exactly %d gap%s left%s" % (len(want), "" if len(want) == 1 else "s", (": " + ", ".join(want)) if want else ""),
-              "found %d: %s" % (len(spans), [t[:45] for t in starts]))
-    check(total == W8_TBC_TOTAL, "W8: the site has exactly %d gaps left in spans with class tbc" % W8_TBC_TOTAL, "found %d" % total)
+def check_w8_notes(parsed):
+    """The build notes: four answered and removed, the others kept."""
     for words in W8_NOTES_GONE:
         where = sorted(f for f, p in parsed.items() if any(words in norm(c) for c in p.comments))
         check(not where, "W8 change 5: no build note on any page mentions " + words, ", ".join(where))
@@ -1302,6 +1276,121 @@ def check_w8_gaps_and_notes(parsed):
     for fname, words in W8_NOTES_KEPT:
         kept = fname in parsed and sum(1 for c in parsed[fname].comments if words in norm(c)) == 1
         check(kept, "W8: %s still has its note beginning %s" % (fname, words[:44]))
+
+
+# ---------- the last gaps and corrections on the privacy, delete and terms pages (W9) ----------
+# Words from WESTREAK-website-copy-W9-2026-12-12.md, all 19 changes approved by Liam on 12 December 2026:
+# changes 1 to 9 on the privacy page, 10 to 14 on the delete account page, 15 to 19 on the terms page.
+
+W9_DATE = re.compile(r"Effective date: ([1-9]|[12][0-9]|3[01]) (January|February|March|April|May|June|July|August"
+                     r"|September|October|November|December) (20[0-9]{2})(?![0-9])")
+W9_ICO = "ZC323699"
+W9_COMPLAINT_FORM = "leeamapplications.com/privacy-complaints"
+
+# (number, page, the new words, the old words). Changes 1 and 15 are the effective dates and are checked as a pattern.
+# Changes 6 and 18 are new, so they replace nothing. The new words of change 4 begin with the old paragraph and those of
+# change 12 contain the old sentence, so for those two the old words are given with what used to stand around them.
+W9_CHANGES = [
+    (2, "privacy.html", "ICO registration number: ZC323699",
+     "ICO registration number: " + TBC),
+    (3, "privacy.html", "While your pair has Premium, your partner can see all your habits, including the ones just for you. If you would rather keep a health habit private, use a title only you understand.",
+     "If you would rather keep a health habit private, keep it as a habit just for you, or use a title only you understand."),
+    (4, "privacy.html", "We send emails only for your account and your subscription, such as verification codes, password resets, and important notices about your plan. These are not marketing. Emails about your plan can include your partner's first name. If you signed in with Apple, we keep the email address Apple gave us, which may be a Hide My Email relay address, so these emails reach you.",
+     "and important notices about your plan. These are not marketing. If you join the waiting list, we also send"),
+    (5, "privacy.html", "When you delete your account: we remove it from our live systems straight away, with older history following within a few minutes. We make a backup copy of our database before each update to our servers, and each copy is deleted automatically after 7 days. If we ever had to restore one, we would delete again any account deleted since it was made.",
+     "When you delete your account: we remove it from our live systems straight away. Copies in our encrypted backups are overwritten within " + TBC + "."),
+    (6, "privacy.html", "Habits above your plan's limit: on the free plan each person can have three working habits, and with Premium eight. When Premium ends, or when you join a partner and have more habits than your plan allows, the extra habits are stored out of sight for 30 days, and the app tells you which ones and how many days are left. If you or your partner start Premium within those 30 days, they come back with their history. After 30 days a stored habit and its ticks are deleted for good. Your streak and past days do not change.",
+     None),
+    (7, "privacy.html", "Anonymous usage statistics: 1 year, then deleted. PostHog clears old statistics once a month, so some can last up to a month longer.",
+     "Anonymous usage statistics: " + TBC + ", then deleted."),
+    (8, "privacy.html", "Crash and performance reports: 30 days, then deleted.",
+     "Crash and performance reports: " + TBC + ", then deleted."),
+    (9, "privacy.html", "Email info@leeamapplications.com with Privacy complaint in the subject.",
+     "Use our privacy complaint form at leeamapplications.com/privacy-complaints, or email info@leeamapplications.com."),
+    (10, "delete-account.html", "To make sure the request really comes from you, we will email the address on your account and ask you to reply to that email to confirm. We will never ask you for a code or a password.",
+     "To make sure the request really comes from you, we will email a code to the address on your account. Reply with the code."),
+    (11, "delete-account.html", "We will delete your account within 7 days of your reply, in the same way as the app does, and email you to confirm when it is done.",
+     "We will delete your account within 7 days of receiving the code, and email you to confirm when it is done."),
+    (12, "delete-account.html", "Deleting your account also signs you out on every device. If you used Sign in with Apple, we also tell Apple to disconnect WeStreak from your Apple ID. If that ever fails, you can remove WeStreak yourself in your Apple ID settings, under Sign in with Apple.",
+     "such as your streak, pair days and recaps, goes too. If you used Sign in with Apple, we also tell Apple to disconnect WeStreak from your Apple ID."),
+    (13, "delete-account.html", "We make a backup copy of our database before each update to our servers, and each copy is deleted automatically after 7 days. If we ever had to restore one, we would delete your account again.",
+     "Copies in our encrypted backups are overwritten within " + TBC + ". We never restore deleted accounts from them."),
+    (14, "delete-account.html", "Usage statistics are deleted automatically after 1 year, and crash reports after 30 days.",
+     "They are deleted automatically after " + TBC + " and " + TBC + "."),
+    (16, "terms.html", "If we find that an account belongs to someone under 18, we will close it and delete its data.",
+     "If we find that an account belongs to someone under 18, we will close it."),
+    (17, "terms.html", "rewards and sealed promises, up to eight habits each, and six more grid colours.",
+     "rewards and sealed promises, more habits, and six more grid colours."),
+    (18, "terms.html", "When Premium ends, or when you join a partner and have more habits than your plan allows, the habits above the limit are stored for 30 days, out of sight and not counted. Starting Premium within those 30 days brings them back with their history. After 30 days they are permanently deleted with their ticks. The 30 days run from the day a habit was stored, and unpairing or joining again does not restart them. Stored habits are not a backup.",
+     None),
+    (19, "terms.html", "They include an email with your plan's details when you start Premium; a reminder by email and notification 2 days before your free week ends; for monthly plans, an email every six months, 7 days before a payment; for yearly plans, emails 30 days and 7 days before each renewal; an email within 24 hours of you cancelling; and notice of any price change at least 30 days in advance.",
+     "They include a reminder 2 days before your free week ends, and notice of any price change at least 30 days in advance."),
+    # Not in the copy file: the terms page linked to the same missing form, and Liam approved this sentence later that day.
+    (20, "terms.html", "Complaints about how we handle your personal information can also be made by emailing info@leeamapplications.com with Privacy complaint in the subject, as our privacy policy explains.",
+     "Complaints about how we handle your personal information can also be made through our privacy complaint form at leeamapplications.com/privacy-complaints, as our privacy policy explains."),
+]
+W9_STORED_PRIVACY = W9_CHANGES[4][2]
+W9_STORED_TERMS = W9_CHANGES[15][2]
+# Words that must appear on no page: asking for a code by email, which a fake email could copy.
+W9_GONE_EVERYWHERE = ["Reply with the code", "email a code"]
+W9_GONE_PRIVACY = "keep it as a habit just for you"
+
+
+def check_w9(parsed, pages_html):
+    """The 19 approved changes, the two places where a new line goes, and the words that must be gone."""
+    text = {f: _doc_text(p.root) for f, p in parsed.items()}
+
+    # 1 and 15. the effective dates
+    dates = {}
+    for n, fname in ((1, "privacy.html"), (15, "terms.html")):
+        metas = [norm(p.text()) for p in parsed[fname].root.find_all("p") if "meta" in (p.attrs.get("class") or "").split()]
+        found = [m for m in metas if W9_DATE.fullmatch(m)]
+        dates[fname] = found[0] if found else None
+        check(len(found) == 1 and len(W9_DATE.findall(text[fname])) == 1 and text[fname].count("Effective date:") == 1,
+              fname + ": W9 change %d, the effective date is a day, month name and year, once" % n, str(metas))
+        check("Effective date: " + TBC not in text[fname], fname + ": W9 change %d, the old effective date line is gone" % n)
+    check(dates["privacy.html"] is not None and dates["privacy.html"] == dates["terms.html"],
+          "W9: the privacy page and the terms page carry the same effective date", str(dates))
+
+    # 2 to 14 and 16 to 19
+    for n, fname, new, old in W9_CHANGES:
+        check(text[fname].count(new) == 1, fname + ": W9 change %d, the approved words appear exactly once: %s" % (n, new[:60]),
+              "found %d" % text[fname].count(new))
+        if old is not None:
+            check(old not in text[fname], fname + ": W9 change %d, the old words are gone: %s" % (n, old[:60]))
+
+    # 6 and 18. where the two new lines go
+    keep = _list_items(_section(parsed["privacy.html"].root, "how-long"))
+    i = keep.index(W9_STORED_PRIVACY) if W9_STORED_PRIVACY in keep else -1
+    check(i > 0 and keep[i - 1].startswith("Information from a pair that has ended") and len(keep) == 13,
+          "privacy.html: W9 change 6, Habits above your plan's limit is its own item straight after the ended pair", "%d items" % len(keep))
+    plan = _list_items(_section(parsed["terms.html"].root, "one-plan"))
+    i = plan.index(W9_STORED_TERMS) if W9_STORED_TERMS in plan else -1
+    check(i > 0 and "there is a 30-day grace period" in plan[i - 1] and len(plan) == 9,
+          "terms.html: W9 change 18, the stored habits item comes straight after the 30-day grace period", "%d items" % len(plan))
+
+    # 9. the complaints email is a mailto link, and no page links to the form that does not exist yet
+    complaints = _section(parsed["privacy.html"].root, "complaints")
+    check(_links(complaints) == [(W6_EMAIL, "mailto:" + W6_EMAIL), ("ico.org.uk/make-a-complaint", "https://ico.org.uk/make-a-complaint")],
+          "privacy.html: W9 change 9, Complaints links only to our email address and to the ICO", str(_links(complaints)))
+    where = sorted(f for f, p in parsed.items() if any(W9_COMPLAINT_FORM in (href or "") for _t, href in _links(p.root)))
+    check(not where, "W9: no page links to " + W9_COMPLAINT_FORM, ", ".join(where))
+
+    # no gaps left anywhere
+    total = 0
+    for fname in PAGES:
+        spans = _tbc_spans(parsed[fname].root)
+        total += len(spans)
+        check(not spans and TBC not in text[fname], fname + ": W9, has no gap left to be confirmed", "found %d" % len(spans))
+    check(total == 0, "W9: the site has no spans with class tbc", "found %d" % total)
+
+    # words that must be gone
+    for words in W9_GONE_EVERYWHERE:
+        where = sorted(f for f, h in pages_html.items() if words.lower() in norm(h).lower())
+        check(not where, "W9: no page contains the words " + words, ", ".join(where))
+    check(W9_GONE_PRIVACY not in norm(pages_html["privacy.html"]), "privacy.html: W9, no longer says " + W9_GONE_PRIVACY)
+    counts = {f: h.count(W9_ICO) for f, h in pages_html.items() if W9_ICO in h}
+    check(counts == {"privacy.html": 1}, "W9: the ICO number " + W9_ICO + " appears exactly once, on the privacy page", str(counts))
 
 
 # ---------- the checks ----------
@@ -1577,8 +1666,14 @@ def main():
                 bad.append("missing")
             check(not bad, label + ": MobileApplication fields as specified", str(bad))
 
-    # W8: nine gaps stay, four build notes are answered and gone, the other notes stay
-    check_w8_gaps_and_notes(parsed)
+    # W8: four build notes are answered and gone, the other notes stay
+    check_w8_notes(parsed)
+
+    # W9: the 19 changes on the privacy, delete account and terms pages
+    if all(f in parsed for f in PAGES):
+        check_w9(parsed, dict(all_text_for_phrases))
+    else:
+        check(False, "W9: every page is there to be checked")
 
     check(len(titles) == len(set(titles)), "titles are unique across pages")
     check(len(descs) == len(set(descs)), "meta descriptions are unique across pages")

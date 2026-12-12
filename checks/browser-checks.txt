@@ -503,6 +503,60 @@ PASS  W8 home at 1280 dark: axe-core finds no violations with the screenshots sh
 PASS  W8 home at 200 percent zoom: all eight screenshots load and nothing scrolls sideways
 PASS  W8 home at 200 percent zoom: a screen reader hears the heading and then the eight screenshots in the approved order
 PASS  W8 home at 200 percent zoom: on screen the screenshots run left to right and then down, in the same order
+PASS  W9 privacy at 320 light: the corrected words show
+PASS  W9 privacy at 320 light: nothing on the page is still to be confirmed
+PASS  W9 privacy at 320 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 privacy at 375 light: the corrected words show
+PASS  W9 privacy at 375 light: nothing on the page is still to be confirmed
+PASS  W9 privacy at 375 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 privacy at 1280 light: the corrected words show
+PASS  W9 privacy at 1280 light: nothing on the page is still to be confirmed
+PASS  W9 privacy at 1280 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 privacy at 320 dark: the corrected words show
+PASS  W9 privacy at 320 dark: nothing on the page is still to be confirmed
+PASS  W9 privacy at 320 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 privacy at 375 dark: the corrected words show
+PASS  W9 privacy at 375 dark: nothing on the page is still to be confirmed
+PASS  W9 privacy at 375 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 privacy at 1280 dark: the corrected words show
+PASS  W9 privacy at 1280 dark: nothing on the page is still to be confirmed
+PASS  W9 privacy at 1280 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 delete-account at 320 light: the corrected words show
+PASS  W9 delete-account at 320 light: nothing on the page is still to be confirmed
+PASS  W9 delete-account at 320 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 delete-account at 375 light: the corrected words show
+PASS  W9 delete-account at 375 light: nothing on the page is still to be confirmed
+PASS  W9 delete-account at 375 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 delete-account at 1280 light: the corrected words show
+PASS  W9 delete-account at 1280 light: nothing on the page is still to be confirmed
+PASS  W9 delete-account at 1280 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 delete-account at 320 dark: the corrected words show
+PASS  W9 delete-account at 320 dark: nothing on the page is still to be confirmed
+PASS  W9 delete-account at 320 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 delete-account at 375 dark: the corrected words show
+PASS  W9 delete-account at 375 dark: nothing on the page is still to be confirmed
+PASS  W9 delete-account at 375 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 delete-account at 1280 dark: the corrected words show
+PASS  W9 delete-account at 1280 dark: nothing on the page is still to be confirmed
+PASS  W9 delete-account at 1280 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 terms at 320 light: the corrected words show
+PASS  W9 terms at 320 light: nothing on the page is still to be confirmed
+PASS  W9 terms at 320 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 terms at 375 light: the corrected words show
+PASS  W9 terms at 375 light: nothing on the page is still to be confirmed
+PASS  W9 terms at 375 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 terms at 1280 light: the corrected words show
+PASS  W9 terms at 1280 light: nothing on the page is still to be confirmed
+PASS  W9 terms at 1280 light: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 terms at 320 dark: the corrected words show
+PASS  W9 terms at 320 dark: nothing on the page is still to be confirmed
+PASS  W9 terms at 320 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 terms at 375 dark: the corrected words show
+PASS  W9 terms at 375 dark: nothing on the page is still to be confirmed
+PASS  W9 terms at 375 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W9 terms at 1280 dark: the corrected words show
+PASS  W9 terms at 1280 dark: nothing on the page is still to be confirmed
+PASS  W9 terms at 1280 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
 PASS  no request left the local server from any page but the home page (no fonts, trackers or CDNs)
 PASS  home page: the only outside requests are to eomail5.com (seen: none)
 
