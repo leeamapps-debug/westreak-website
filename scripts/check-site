@@ -17,27 +17,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://westreakapp.com"
 TBC = "to be confirmed before WeStreak launches"
 
-# The waiting list (W3). Words from WESTREAK-website-copy-waiting-list-2026-11-09.md. The form is the site's own
-# HTML (Way B) and posts to EmailOctopus from waitlist.js; the only outside host it may ever talk to is eomail5.com.
-WL_FORM_URL = "https://eomail5.com/form/2d277408-db74-11f1-9b02-7573fce5345f"
-WL_HOSTS = ["eomail5.com"]
-WL_HP_NAME = "hpc4b27b6e-eb38-11e9-be00-06b4694bee2a"  # the hidden anti-bot field the official form sends, always empty
-WL_SCRIPT = "waitlist.js"
-WL_HEADING = "Be first to know when WeStreak launches"
-WL_LINE = "Join the waiting list and get your first month of WeStreak Premium free when we launch. One plan covers you and your partner."
-WL_LABEL = "Email address"
-WL_TICK = "I'm 18 or over and happy for Leeam Applications to email me about WeStreak. I can unsubscribe at any time."
-WL_BUTTON = "Join the waiting list"
-WL_SUCCESS = "Thanks for joining. Check your inbox to confirm your email address."
-
+# The waiting list (W3) closed on launch day (W11): the home page section, its form and waitlist.js are gone, and
+# check_w11_everywhere below keeps them gone. What the privacy page says about the list stays, in the past tense, in
+# the words of WESTREAK-website-copy-W11-launch-2026-12-15.md.
 PRIVACY_WL = {
     "toc": "The WeStreak waiting list",
-    "collect": "Waiting list. If you join the WeStreak waiting list on our website, your email address. See The WeStreak waiting list below.",
+    "collect": "Waiting list. If you joined the WeStreak waiting list on our website before launch, your email address. See The WeStreak waiting list below.",
     "why_old": "We do not send marketing. If we ever want to, we will ask first.",
-    "why_new": "We do not send marketing to people who use the app. The only marketing emails we send go to people who choose to join the WeStreak waiting list, as explained below.",
-    "notifications": "If you join the waiting list, we also send the emails described under The WeStreak waiting list.",
+    "why_new": "We do not send marketing to people who use the app. The only marketing emails we send go to people who joined the WeStreak waiting list, as explained below.",
+    "notifications": "If you joined the waiting list, we also send the emails described under The WeStreak waiting list.",
     "section": [
-        "Before WeStreak launches, you can join our waiting list on westreakapp.com. If you do, we keep your email address, when you joined and confirmed, and the consent you gave. We use it only to email you about WeStreak: to tell you when it launches, with the store links and your free month of Premium, and to send occasional updates before then.",
+        "Before WeStreak launched, you could join our waiting list on westreakapp.com. The list is now closed to new sign-ups. If you joined, we keep your email address, when you joined and confirmed, and the consent you gave. We use it only to email you about WeStreak: to send the store links and your free month of Premium.",
         "Reason: your consent, which you give by ticking the box and then confirming your email address from the email we send you. You can withdraw it at any time with the unsubscribe link in every email, or by emailing info@leeamapplications.com, and we will stop straight away.",
         "Joining the waiting list does not create a WeStreak account, and we never add people who use the app to the list. Our waiting list emails do not track whether you open them or click their links.",
         "EmailOctopus runs the list for us. It is a UK company and stores the list in the European Union.",
@@ -100,7 +90,7 @@ FAQ = [
     ("How do I cancel?",
      "On iPhone, open Settings, tap your name, then Subscriptions. On Android, open Google Play, then Payments and subscriptions. The Manage subscription button in WeStreak's Settings takes you there."),
     ("Does WeStreak work on Android?",
-     "WeStreak is launching on iPhone first, with Android following soon after."),
+     "WeStreak is out now on iPhone. Android is coming soon to Google Play."),
     ("Does WeStreak work with VoiceOver?",
      "Yes. WeStreak was built and tested with VoiceOver by a founder who uses it every day."),
 ]
@@ -332,82 +322,6 @@ def _sections_in_main(root):
                 walk_direct(c)
     walk_direct(mains[0])
     return out
-
-
-def _label_for(root, el_id):
-    for l in root.find_all("label"):
-        if l.attrs.get("for") == el_id:
-            return norm(l.text())
-    return None
-
-
-def check_waiting_list(root, label):
-    """The home page's waiting list section (Way B: the site's own form)."""
-    sections = _sections_in_main(root)
-    hero = next((s for s in sections if "hero" in (s.attrs.get("class") or "").split()), None)
-    check(hero is not None, label + ": hero section found")
-    after = None
-    if hero is not None:
-        i = sections.index(hero)
-        after = sections[i + 1] if i + 1 < len(sections) else None
-    h2 = after.find_all("h2") if after is not None else []
-    wl_id = after.attrs.get("id") if after is not None else None
-    check(after is not None and len(h2) == 1 and norm(h2[0].text()) == WL_HEADING,
-          label + ": the section straight after the hero is headed " + WL_HEADING, norm(h2[0].text()) if h2 else "no section")
-    check(bool(wl_id) and after is not None and after.attrs.get("aria-labelledby") == h2[0].attrs.get("id") if h2 else False,
-          label + ": the waiting list section has an id and is labelled by its heading", str(wl_id))
-    hero_links = [a for a in (hero.find_all("a") if hero is not None else []) if norm(a.text()) == WL_BUTTON]
-    check(len(hero_links) == 1 and wl_id and hero_links[0].attrs.get("href") == "#" + wl_id,
-          label + ": the hero has one link reading " + WL_BUTTON + " that jumps to the section",
-          str([a.attrs.get("href") for a in hero_links]))
-    if after is None:
-        return
-    paras = [norm(p.text()) for p in after.find_all("p")]
-    check(WL_LINE in paras, label + ": the waiting list line matches the copy file", str(paras[:2]))
-    forms = after.find_all("form")
-    check(len(forms) == 1, label + ": the section holds exactly one form", str(len(forms)))
-    if not forms:
-        return
-    form = forms[0]
-    check(form.attrs.get("action") == WL_FORM_URL and (form.attrs.get("method") or "").lower() == "post",
-          label + ": the form posts to the EmailOctopus form address", str((form.attrs.get("action"), form.attrs.get("method"))))
-    inputs = form.find_all("input")
-    email = [i for i in inputs if i.attrs.get("type") == "email"]
-    check(len(email) == 1 and email[0].attrs.get("name") == "field_0" and "required" in email[0].attrs
-          and _label_for(form, email[0].attrs.get("id")) == WL_LABEL,
-          label + ": one required email field named field_0 with the visible label " + WL_LABEL,
-          str([(i.attrs.get("name"), _label_for(form, i.attrs.get("id"))) for i in email]))
-    tick = [i for i in inputs if i.attrs.get("type") == "checkbox"]
-    check(len(tick) == 1 and tick[0].attrs.get("name") == "consent" and tick[0].attrs.get("value") == "on"
-          and _label_for(form, tick[0].attrs.get("id")) == WL_TICK,
-          label + ": one tick box named consent whose label is the approved consent words",
-          str([(i.attrs.get("name"), _label_for(form, i.attrs.get("id"))) for i in tick]))
-    hp = [i for i in inputs if i.attrs.get("name") == WL_HP_NAME]
-    check(len(hp) == 1 and hp[0].attrs.get("type") == "text" and hp[0].attrs.get("tabindex") == "-1"
-          and hp[0].is_hidden() and "autocomplete" in hp[0].attrs,
-          label + ": the hidden anti-bot field the official form sends is present, hidden and out of the Tab order",
-          str([dict(i.attrs) for i in hp]))
-    other = [i.attrs.get("name") for i in inputs if i.attrs.get("name") not in ("field_0", "consent", WL_HP_NAME)]
-    check(not other, label + ": the form sends no other fields", str(other))
-    buttons = form.find_all("button")
-    check(len(buttons) == 1 and buttons[0].attrs.get("type") == "submit" and norm(buttons[0].text()) == WL_BUTTON,
-          label + ": one submit button named " + WL_BUTTON, str([norm(b.text()) for b in buttons]))
-    live = [n for n in after.walk() if n.attrs.get("role") == "status" or n.attrs.get("aria-live")]
-    check(len(live) >= 1 and all(n.attrs.get("aria-live") in ("polite", "assertive") or n.attrs.get("role") == "status" for n in live),
-          label + ": the section has a live region for the after-joining message and errors", str(len(live)))
-    live_ids = {n.attrs.get("id") for n in live}
-    described = [i for i in email + tick if set((i.attrs.get("aria-describedby") or "").split()) & live_ids]
-    check(len(described) == len(email + tick), label + ": the email field and tick box are described by the live region")
-    scripts = [s for s in root.find_all("script") if s.attrs.get("src") == "/" + WL_SCRIPT]
-    check(len(scripts) == 1 and "defer" in scripts[0].attrs, label + ": loads /" + WL_SCRIPT + " once, deferred")
-    js_path = os.path.join(ROOT, WL_SCRIPT)
-    check(os.path.isfile(js_path), WL_SCRIPT + " exists at the site root (published by GitHub Pages)")
-    if os.path.isfile(js_path):
-        js = read(WL_SCRIPT)
-        check(WL_SUCCESS in js, WL_SCRIPT + ": holds the after-joining message word for word")
-        check(all(x in js for x in ("field_0", WL_HP_NAME, "consent")), WL_SCRIPT + ": sends the same three fields as the official form")
-        check("credentials: \"omit\"" in js or "credentials:\"omit\"" in js, WL_SCRIPT + ": sends the request with credentials omitted")
-        check("preventDefault" in js and "checked" in js, WL_SCRIPT + ": stops the native submit and checks the tick box")
 
 
 def check_privacy_waiting_list(root, label):
@@ -833,15 +747,15 @@ def check_w5_invite(root, html, label):
     check(norm(three.text()) == I["step3"] and not _elements(three), label + ": W5, step 3 reads as approved", norm(three.text())[:160])
     check(not [o for o in I["old_steps"] if o in html], label + ": W5, the old steps are gone")
 
-    # the launch-day switch at the top of the invite script, both stores off
+    # the launch-day switch at the top of the invite script: the App Store on since W11, Google Play still off
     scripts = [s.text() for s in root.find_all("script") if "src" not in s.attrs and s.attrs.get("type") != "application/ld+json"]
     js = scripts[0] if len(scripts) == 1 else ""
     m = re.search(r"var\s+STORE_LIVE\s*=\s*\{(.*?)\};", js, re.S)
     body = m.group(1) if m else ""
     offs = {key: re.findall(r"\b" + key + r"\s*:\s*(true|false)\b", body) for _s, key, _h, _a, _r in W5_BADGES}
-    check(len(scripts) == 1 and m is not None and all(v == ["false"] for v in offs.values()) and js.count("STORE_LIVE") >= 3
-          and len(re.findall(r"\b(?:appStore|googlePlay)\s*:\s*true\b", js)) == 0,
-          label + ": W5, the script has a STORE_LIVE setting with the App Store and Google Play both false", str(offs))
+    check(len(scripts) == 1 and m is not None and offs == {"appStore": ["true"], "googlePlay": ["false"]} and js.count("STORE_LIVE") >= 3
+          and len(re.findall(r"\b(?:appStore|googlePlay)\s*:\s*true\b", js)) == 1,
+          label + ": W11 change 6, the script has a STORE_LIVE setting with the App Store true and Google Play false", str(offs))
     check(m is not None and "window.location.pathname" in js and m.start() < js.index("window.location.pathname")
           and "launch" in js[:m.start()].lower() and body.count("//") >= 2,
           label + ": W5, the STORE_LIVE setting sits at the top of the script with a launch-day comment and a comment per store")
@@ -1131,7 +1045,6 @@ W8_NOTES_GONE = ["Superwall's documentation", "Zoho's EU or US service", "UK-US 
 # (the page, words from a comment that must stay)
 W8_NOTES_KEPT = [
     ("terms.html", "New subscription rules start in the UK on 1 January 2027"),
-    ("index.html", "Launch day: replace the two plain lines below with the official App Store and Google Play badges"),
 ]
 
 
@@ -1168,15 +1081,13 @@ def _tbc_spans(root):
 
 
 def check_w8_home(root, html, label):
-    """Change 1: the screenshots section, between the waiting list and How WeStreak works."""
+    """Change 1: the screenshots section, between the hero and How WeStreak works (the waiting list between them went in W11)."""
     ids = _section_ids(root)
     sec = _section(root, "screens-heading")
     check(sec is not None and _headed(sec, "screens-heading", W8_HEADING),
           label + ": W8 change 1, a section labelled by its h2 (id screens-heading) is headed " + W8_HEADING)
-    check(sec is not None and "waiting-list-heading" in ids and "how-heading" in ids
-          and ids.index("screens-heading") == ids.index("waiting-list-heading") + 1
-          and ids.index("how-heading") == ids.index("screens-heading") + 1,
-          label + ": W8 change 1, the section sits between the waiting list and How WeStreak works", str(ids[:4]))
+    check(sec is not None and ids[:3] == ["hero-heading", "screens-heading", "how-heading"],
+          label + ": W8 change 1, the section sits between the hero and How WeStreak works", str(ids[:4]))
     check(W8_PLACEHOLDER not in html, label + ": W8 change 1, the placeholder comment about store screenshots is gone")
     kids = _elements(sec) if sec is not None else []
     ul = kids[1] if len(kids) == 2 and kids[1].tag == "ul" else None
@@ -1349,8 +1260,8 @@ def check_w9(parsed, pages_html):
         check(len(found) == 1 and len(W9_DATE.findall(text[fname])) == 1 and text[fname].count("Effective date:") == 1,
               fname + ": W9 change %d, the effective date is a day, month name and year, once" % n, str(metas))
         check("Effective date: " + TBC not in text[fname], fname + ": W9 change %d, the old effective date line is gone" % n)
-    check(dates["privacy.html"] is not None and dates["privacy.html"] == dates["terms.html"],
-          "W9: the privacy page and the terms page carry the same effective date", str(dates))
+    check(dates == {"privacy.html": "Effective date: " + W11_PRIVACY_DATE, "terms.html": "Effective date: " + W11_TERMS_DATE},
+          "W11 change 5: the privacy page's effective date is %s, and the terms page's is still %s" % (W11_PRIVACY_DATE, W11_TERMS_DATE), str(dates))
 
     # 2 to 14 and 16 to 19
     for n, fname, new, old in W9_CHANGES:
@@ -1417,6 +1328,105 @@ def check_w10(parsed, pages_html):
     for words in W10_GONE_EVERYWHERE:
         where = sorted(f for f, h in pages_html.items() if words in norm(h).lower() or words in text.get(f, "").lower())
         check(not where, "W10: no page says " + words, ", ".join(where))
+
+
+# ---------- iPhone launch day, and the waiting list closed (W11) ----------
+# Words from WESTREAK-website-copy-W11-launch-2026-12-15.md, approved by Liam on 15 December 2026. Change 6 (STORE_LIVE)
+# is checked in check_w5_invite, the privacy page's places in check_privacy_waiting_list, and the dates in check_w9.
+
+W11_STORE_URL = "https://apps.apple.com/app/id6823546023"
+W11_BADGE = "images/badges/app-store-badge.svg"
+W11_BADGE_ALT = "Download on the App Store"
+W11_SOON = "Coming soon to Google Play."
+W11_ANDROID_Q = "Does WeStreak work on Android?"
+W11_ANDROID = "WeStreak is out now on iPhone. Android is coming soon to Google Play."
+W11_ANDROID_OLD = "WeStreak is launching on iPhone first"
+W11_PHONES_Q = "My partner and I use different phones."
+W11_PHONES = "WeStreak is out now on iPhone. Android is coming soon, and partners on iPhone and Android will be able to pair."
+W11_PRIVACY_DATE = "15 December 2026"
+W11_TERMS_DATE = "12 December 2026"
+# (the new passage, words of the old one)
+W11_PRIVACY = [
+    (PRIVACY_WL["collect"], "If you join the WeStreak waiting list on our website"),
+    ("go to people who joined the WeStreak waiting list", "people who choose to join the WeStreak waiting list"),
+    (PRIVACY_WL["notifications"], "If you join the waiting list"),
+    (PRIVACY_WL["section"][0], "Before WeStreak launches"),
+]
+
+
+def _answer(section, question):
+    """The text of the paragraph straight after the h3 that asks the question, or None."""
+    kids = _elements(section) if section is not None else []
+    for q, a in zip(kids, kids[1:]):
+        if q.tag == "h3" and norm(q.text()) == question and a.tag == "p":
+            return norm(a.text())
+    return None
+
+
+def check_w11_home(p, html, label):
+    root = p.root
+    hero = _section(root, "hero-heading")
+    links = hero.find_all("a") if hero is not None else []
+    a = links[0] if len(links) == 1 else Node("a", [], None)
+    imgs = a.find_all("img")
+    img = imgs[0].attrs if len(imgs) == 1 else {}
+    check(len(links) == 1 and a.attrs.get("href") == W11_STORE_URL and "target" not in a.attrs,
+          label + ": W11 change 1, the hero has one link, going to " + W11_STORE_URL + " in the same tab", str([x.attrs.get("href") for x in links]))
+    check(img.get("src") == "/" + W11_BADGE and img.get("alt") == W11_BADGE_ALT and not norm(a.text()) and not a.attrs.get("aria-label"),
+          label + ": W11 change 1, that link holds the official App Store badge with alt text exactly " + W11_BADGE_ALT, str(img))
+    size = _svg_size(read(W11_BADGE))
+    w, h = img.get("width", ""), img.get("height", "")
+    check(size is not None and w.isdigit() and h.isdigit() and int(h) > 0 and abs((int(w) / int(h)) / (size[0] / size[1]) - 1) <= 0.02,
+          label + ": W11 change 1, the badge has width and height attributes that keep the artwork's shape", "width %r height %r artwork %r" % (w, h, size))
+    paras = hero.find_all("p") if hero is not None else []
+    i = next((n for n, x in enumerate(paras) if x.find_all("img")), -1)
+    check(_doc_text(root).count(W11_SOON) == 1 and i >= 0 and [norm(x.text()) for x in paras[i + 1:i + 2]] == [W11_SOON],
+          label + ": W11 change 1, " + W11_SOON + " appears once, as the paragraph straight after the badge", str([norm(x.text()) for x in paras[1:]]))
+    play = [n.tag for n in root.walk() if "google-play" in n.attrs.get("src", "") or "google play" in n.attrs.get("alt", "").lower()
+            or "play.google.com" in n.attrs.get("href", "")]
+    check(i >= 0 and not play, label + ": W11 change 1, the page has the App Store badge and no Google Play badge or link", str(play))
+    notes = [c for c in p.comments if "Google Play badge" in c]
+    check(len(notes) == 1 and "Android launches" in notes[0] and "\n" not in notes[0] and "Launch day:" not in html,
+          label + ": W11 change 1, a one-line comment says the Google Play badge goes in when Android launches, in place of the launch-day comment", str(notes))
+    visible = _answer(_section(root, "questions-heading"), W11_ANDROID_Q)
+    hidden = []
+    for s in root.find_all("script"):
+        if s.attrs.get("type") == "application/ld+json":
+            try:
+                data = json.loads(s.text())
+            except json.JSONDecodeError:
+                continue
+            hidden += [(q.get("acceptedAnswer") or {}).get("text") for g in data.get("@graph", []) for q in g.get("mainEntity", []) if q.get("name") == W11_ANDROID_Q]
+    check(visible == W11_ANDROID and hidden == [visible] and W11_ANDROID_OLD not in html,
+          label + ": W11 change 3, the answer about Android reads as approved, and the search engine copy matches it", str((visible, hidden)))
+
+
+def check_w11_everywhere(parsed, texts):
+    """The other pages' new words, and no trace of the waiting list form anywhere."""
+    html = {f: t for f, t in texts if f.endswith(".html")}
+    got = _answer(_section(parsed["support.html"].root, "common-heading"), W11_PHONES_Q)
+    check(got == W11_PHONES and W11_ANDROID_OLD not in html["support.html"],
+          "support.html: W11 change 4, the answer to " + W11_PHONES_Q + " reads as approved", str(got))
+    privacy = _doc_text(parsed["privacy.html"].root)
+    for new, old in W11_PRIVACY:
+        check(privacy.count(new) == 1 and old not in privacy, "privacy.html: W11 change 5, the new words appear once and the old ones are gone: " + new[:60],
+              "new %d, old %d" % (privacy.count(new), privacy.count(old)))
+    first = (_section(parsed["privacy.html"].root, "waiting-list").find_all("p") or [None])[0]
+    check(_links(first) == [("westreakapp.com", "/")] and norm(first.text()) == PRIVACY_WL["section"][0],
+          "privacy.html: W11 change 5, westreakapp.com in the new paragraph is still a link to the home page", str(_links(first)))
+
+    ids = sorted(f for f, p in parsed.items() for n in p.root.walk() if n.attrs.get("id") == "waiting-list" or "waiting-list" in (n.attrs.get("class") or "").split())
+    check(ids == ["privacy.html"], "W11 change 2: the only waiting list section left is the privacy page's", str(ids))
+    jumps = [f for f, p in parsed.items() for n in p.root.walk() if "#waiting-list" in n.attrs.get("href", "")]
+    check(jumps == ["privacy.html"] and ("The WeStreak waiting list", "#waiting-list") in _toc_links(parsed["privacy.html"].root),
+          "W11 change 2: the only link to #waiting-list is in the privacy page's table of contents", str(jumps))
+    forms = [f + " " + n.tag for f, p in parsed.items() for n in p.root.walk() if n.tag in ("form", "input")]
+    check(not forms, "W11 change 2: no page has a form or an input", str(forms))
+    check(not os.path.exists(os.path.join(ROOT, "waitlist.js")), "W11 change 2: the file waitlist.js is gone")
+    for words in ("waitlist", "eomail5.com", "join the waiting list", "be first to know when westreak launches"):
+        where = sorted(f for f, t in texts if words in norm(t).lower())
+        check(not where, "W11 change 2: no page, stylesheet or text file contains " + words, ", ".join(where))
+    check(".waiting-list" not in dict(texts).get("styles.css", ".waiting-list"), "styles.css: W11 change 2, has no waiting list rule")
 
 
 # ---------- the checks ----------
@@ -1576,7 +1586,7 @@ def main():
         check(not ext, label + ": no external requests, trackers or cookies", "; ".join(ext))
 
         # Offsite addresses anywhere else (form actions, data attributes, meta content). Ordinary links a user clicks
-        # are fine. The one exception on the whole site: the waiting list form on the home page posts to EmailOctopus.
+        # are fine. There is no exception: the waiting list form, the only one there was, went in W11.
         offsite = []
         for n in root.walk():
             for key, v in n.attrs.items():
@@ -1586,13 +1596,10 @@ def main():
                     continue
                 if v.startswith(SITE + "/") or v == SITE:
                     continue
-                if fname == "index.html" and n.tag == "form" and key == "action" and v == WL_FORM_URL:
-                    continue
                 offsite.append(n.tag + " " + key + "=" + v)
-        check(not offsite, label + ": the only offsite address is the waiting list form action on the home page", "; ".join(offsite))
+        check(not offsite, label + ": W11, no offsite address except links a visitor can choose to follow", "; ".join(offsite))
         page_scripts = [s.attrs.get("src") for s in root.find_all("script") if "src" in s.attrs]
-        bad_scripts = [s for s in page_scripts if not (s == "/" + WL_SCRIPT and fname == "index.html")]
-        check(not bad_scripts, label + ": the only script file is /" + WL_SCRIPT + " on the home page", str(bad_scripts))
+        check(not page_scripts, label + ": W11, loads no script file", str(page_scripts))
 
         # square brackets and tbc spans
         brackets = []
@@ -1613,8 +1620,6 @@ def main():
         check(not brackets, label + ": no square brackets in visible text", "; ".join(brackets))
         check(not tbc_outside, label + ": every gap sits in a span with class tbc", "; ".join(tbc_outside))
 
-        if fname == "index.html":
-            check_waiting_list(root, label)
         if fname == "privacy.html":
             check_privacy_waiting_list(root, label)
             check_privacy_w4(root, html, label)
@@ -1640,6 +1645,7 @@ def main():
             check_w6_privacy(root, html, label)
         if fname == "index.html":
             check_w8_home(root, html, label)
+            check_w11_home(p, html, label)
         if fname == "privacy.html":
             check_w8_privacy(root, html, label)
         if fname == "terms.html":
@@ -1717,27 +1723,24 @@ def main():
             text_files.append((extra, read(extra)))
     hits = []
     for fname, content in text_files:
-        # W5: the official App Store badge on the invite page carries Apple's own words as its alt text. That one
-        # attribute, once, in 404.html, is allowed; the phrase stays forbidden everywhere else, in every file.
-        if fname == "404.html" and content.count(W5_APP_STORE_ALT_ATTR) == 1:
+        # W5 and W11: the official App Store badge on the invite page and the home page carries Apple's own words as
+        # its alt text. That one attribute, once in each, is allowed; the phrase stays forbidden everywhere else.
+        if fname in ("404.html", "index.html") and content.count(W5_APP_STORE_ALT_ATTR) == 1:
             content = content.replace(W5_APP_STORE_ALT_ATTR, "")
         for ph in FORBIDDEN_PHRASES:
             if ph.lower() in content.lower():
                 hits.append(fname + ": " + ph)
     check(not hits, "none of the forbidden phrases appear anywhere", "; ".join(hits))
 
-    # script files published from the root
+    # script files published from the root: none since waitlist.js went
     js_files = sorted(f for f in os.listdir(ROOT) if f.endswith(".js") or f.endswith(".mjs"))
-    check(js_files == [WL_SCRIPT], "the only script file at the site root is " + WL_SCRIPT, str(js_files))
-    for jf in js_files:
-        js = read(jf)
-        bad = [w for w in ("document.cookie", "localStorage", "sessionStorage", "indexedDB", "navigator.sendBeacon") if w in js]
-        check(not bad, jf + ": uses no cookies or browser storage", str(bad))
-        if jf != WL_SCRIPT:
-            check("fetch(" not in js and "XMLHttpRequest" not in js, jf + ": makes no network requests")
-        urls = re.findall(r"https?://[^\s'\"]+", js)
-        strange = [u for u in urls if u != WL_FORM_URL]
-        check(not strange, jf + ": names no address other than the EmailOctopus form", str(strange))
+    check(not js_files, "W11: there is no script file at the site root", str(js_files))
+
+    # W11: the support and privacy words, and no trace of the waiting list form
+    if all(f in parsed for f in PAGES):
+        check_w11_everywhere(parsed, text_files)
+    else:
+        check(False, "W11: every page is there to be checked")
 
     # llms.txt
     if os.path.isfile(os.path.join(ROOT, "llms.txt")):

@@ -16,8 +16,6 @@ const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const OUT = join(ROOT, "checks");
 const PORT = 8788;
 const BASE = "http://127.0.0.1:" + PORT;
-// The waiting list form on the home page (W3). The only outside hosts any page may ever ask for, and only the home page.
-const WAITLIST_HOSTS = ["eomail5.com"];
 const PAGES = [
   { name: "home", path: "/" },
   { name: "support", path: "/support" },
@@ -57,22 +55,22 @@ async function newPage(opts, pageName = "other") {
   return { context, page };
 }
 
-// The waiting list section: present, no sideways scroll of its own, and its button and tick box fully inside the viewport.
-async function checkWaitlistFits(page, width, label) {
+// The top of the home page (W11): the App Store badge, its link big enough to tap and fully inside the viewport, the
+// Google Play line under it, and no waiting list form.
+async function checkHeroBadge(page, width, label) {
   const r = await page.evaluate(() => {
-    const s = document.getElementById("waiting-list");
-    if (!s) return null;
-    const btn = s.querySelector("button[type=submit]");
-    const box = s.querySelector("input[type=checkbox]");
-    const rect = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, width: b.width, height: b.height, visible: !!(e.offsetWidth || e.offsetHeight) }; };
-    return { scrollWidth: s.scrollWidth, clientWidth: s.clientWidth, form: !!s.querySelector("form"), btn: rect(btn), box: rect(box) };
+    const rect = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
+    const link = document.querySelector('.hero a[href="https://apps.apple.com/app/id6823546023"]');
+    const img = link && link.querySelector("img");
+    const soon = [...document.querySelectorAll(".hero p")].find((e) => e.innerText.trim() === "Coming soon to Google Play.");
+    return { link: link && rect(link), img: img && { ...rect(img), loaded: img.complete && img.naturalWidth > 0, shape: img.naturalWidth / img.naturalHeight },
+      soon: soon ? rect(soon) : null, list: document.querySelectorAll("#waiting-list, form, input").length };
   });
-  check(r !== null && r.form, `${label}: waiting list section and form are on the page`);
-  if (!r) return;
-  check(r.scrollWidth <= r.clientWidth, `${label}: waiting list section has no sideways scroll`, `scrollWidth ${r.scrollWidth} clientWidth ${r.clientWidth}`);
-  const inside = (b) => b && b.visible && b.left >= 0 && b.right <= width && b.width > 0 && b.height > 0;
-  check(inside(r.btn), `${label}: Join the waiting list button is fully visible`, JSON.stringify(r.btn));
-  check(inside(r.box), `${label}: consent tick box is fully visible`, JSON.stringify(r.box));
+  const inside = (b) => !!b && b.left >= 0 && b.right <= width && b.width > 0 && b.height > 0;
+  check(inside(r.link) && r.link.width >= 44 && r.link.height >= 44, `${label}: the App Store badge link is fully visible and at least 44 by 44`, JSON.stringify(r.link));
+  check(inside(r.img) && r.img.loaded && Math.abs(r.img.width / r.img.height / r.img.shape - 1) <= 0.02, `${label}: the App Store badge picture loads and keeps its shape`, JSON.stringify(r.img));
+  check(inside(r.soon) && !!r.link && r.soon.top >= r.link.bottom, `${label}: Coming soon to Google Play. shows under the badge`, JSON.stringify(r.soon));
+  check(r.list === 0, `${label}: there is no waiting list section, form or input`, "found " + r.list);
 }
 
 // Pictures marked loading lazy (the app screenshots on the home page, W8) only load when they come near the screen.
@@ -110,7 +108,7 @@ try {
         const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
         check(scrollW <= width, `${p.name} at ${width} ${scheme}: no sideways scrolling`, `scrollWidth ${scrollW}`);
         if (p.name === "home") {
-          await checkWaitlistFits(page, width, `home at ${width} ${scheme}`);
+          await checkHeroBadge(page, width, `home at ${width} ${scheme}`);
           await checkNoCookiesOrStorage(context, page, `home at ${width} ${scheme}`);
         }
         await context.close();
@@ -130,7 +128,7 @@ try {
     {
       const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } }, p.name);
       await page.goto(BASE + p.path, { waitUntil: "networkidle" });
-      if (p.name === "home") check(await page.locator("#waiting-list form").count() === 1, "home: the waiting list form is rendered before axe-core runs");
+      if (p.name === "home") check(await page.getByRole("link", { name: "Download on the App Store", exact: true }).count() === 1, "home: a screen reader hears one link named Download on the App Store, there before axe-core runs");
       await page.addScriptTag({ content: axeSource });
       const result = await page.evaluate(async () => {
         const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
@@ -170,7 +168,7 @@ try {
     log("SHOT  home-1280-zoom200-light.png");
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
     check(scrollW <= 640, "home at 200 percent zoom: no sideways scrolling", `scrollWidth ${scrollW}`);
-    await checkWaitlistFits(page, 640, "home at 200 percent zoom");
+    await checkHeroBadge(page, 640, "home at 200 percent zoom");
     await context.close();
   }
 
@@ -209,8 +207,8 @@ try {
   }
 
   // 4b. the get-the-app invite page (W5): three steps, the copy button inside step 1, and one launch-day switch
-  // per store. The page is published with both stores off. To test the switch without changing the page, the test
-  // serves its own copy of 404.html through page.route with the STORE_LIVE values flipped.
+  // per store. Since W11 the page is published with the App Store on and Google Play off. To test the switch without
+  // changing the page, the test serves its own copy of 404.html through page.route with the STORE_LIVE values set.
   {
     const INVITE = "/invite/Ab3dEf6hIj9kLm2n";
     const SOON_BOTH = "Coming soon to the App Store and Google Play.";
@@ -234,10 +232,9 @@ try {
       if (live) {
         let html = await readFile(join(ROOT, "404.html"), "utf8");
         for (const key of Object.keys(STORE)) {
-          if (!live[key]) continue;
-          const next = html.replace(new RegExp("(\\b" + key + "\\s*:\\s*)false\\b"), "$1true");
-          if (next === html) flippedOk = false;
-          html = next;
+          const setting = new RegExp("(\\b" + key + "\\s*:\\s*)(?:true|false)\\b");
+          if (!setting.test(html)) flippedOk = false;
+          html = html.replace(setting, "$1" + live[key]);
         }
         await page.route((url) => url.pathname === INVITE, (route) => route.fulfill({ status: 404, contentType: "text/html; charset=utf-8", body: html }));
       }
@@ -301,11 +298,20 @@ try {
       });
     }
 
-    // The page as it is published: both stores off, on an iPhone, an Android phone and a desktop browser.
+    // The page as it is published: the App Store on and Google Play off, on an iPhone, an Android phone and a desktop.
+    const PUBLISHED = {
+      iPhone: { badges: ["appStore"], soon: null },
+      Android: { badges: [], soon: STORE.googlePlay.soon },
+      desktop: { badges: ["appStore"], soon: STORE.googlePlay.soon },
+    };
     for (const [name, opts] of Object.entries(DEVICES)) {
       const { context, page } = await openInvite(opts, null);
       const label = `invite as published, ${name}`;
-      const s = await checkInvite(page, label, { badges: [], soon: SOON_BOTH });
+      const s = await checkInvite(page, label, PUBLISHED[name]);
+      if (name === "iPhone") {
+        check(page.viewportSize().width < 450 && s.shown.includes(STORE.appStore.alt) && !/coming soon to the app store/i.test(s.inviteText),
+          "W11: on a phone-sized iPhone visit the invite page shows the App Store badge and does not say the App Store is coming soon", JSON.stringify({ shown: s.shown, text: s.step2 }));
+      }
       check(s.count === 3 && s.step1 === STEP1 && s.step3 === STEP3, `${label}: the three new steps show`, JSON.stringify([s.count, s.step1, s.step3]));
       check(s.buttonInStep1 && s.statusAfterButton, `${label}: the Copy invite link button sits inside step 1, with the status line straight after it`);
       await page.getByRole("button", { name: "Copy invite link" }).click();
@@ -320,6 +326,10 @@ try {
 
     // The launch-day switch, in the test's own copy of the page only.
     const CASES = [
+      { label: "both stores off", live: { appStore: false, googlePlay: false }, want: {
+        iPhone: { badges: [], soon: SOON_BOTH },
+        Android: { badges: [], soon: SOON_BOTH },
+        desktop: { badges: [], soon: SOON_BOTH } } },
       { label: "the App Store on only", live: { appStore: true, googlePlay: false }, want: {
         iPhone: { badges: ["appStore"], soon: null },
         Android: { badges: [], soon: STORE.googlePlay.soon },
@@ -713,12 +723,8 @@ try {
     }
   }
 
-  // 7. no external requests, except that the home page may talk to EmailOctopus for the waiting list
-  const offHome = externalRequests.filter((r) => r.page !== "home");
-  check(offHome.length === 0, "no request left the local server from any page but the home page (no fonts, trackers or CDNs)", [...new Set(offHome.map((r) => r.page + ": " + r.url))].join(", "));
-  const homeOut = externalRequests.filter((r) => r.page === "home");
-  const homeBad = homeOut.filter((r) => !WAITLIST_HOSTS.includes(r.host));
-  check(homeBad.length === 0, `home page: the only outside requests are to ${WAITLIST_HOSTS.join(", ")} (seen: ${[...new Set(homeOut.map((r) => r.host))].join(", ") || "none"})`, [...new Set(homeBad.map((r) => r.url))].join(", "));
+  // 7. no external requests from any page. The home page's waiting list, the one exception, went in W11.
+  check(externalRequests.length === 0, "no request left the local server from any page (no fonts, trackers or CDNs)", [...new Set(externalRequests.map((r) => r.page + ": " + r.url))].join(", "));
 } finally {
   await browser.close();
   server.kill();

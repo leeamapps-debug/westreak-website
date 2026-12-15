@@ -1,38 +1,38 @@
 SHOT  home-375-light.png (status 200)
 PASS  home at 375 light: no sideways scrolling
-PASS  home at 375 light: waiting list section and form are on the page
-PASS  home at 375 light: waiting list section has no sideways scroll
-PASS  home at 375 light: Join the waiting list button is fully visible
-PASS  home at 375 light: consent tick box is fully visible
+PASS  home at 375 light: the App Store badge link is fully visible and at least 44 by 44
+PASS  home at 375 light: the App Store badge picture loads and keeps its shape
+PASS  home at 375 light: Coming soon to Google Play. shows under the badge
+PASS  home at 375 light: there is no waiting list section, form or input
 PASS  home at 375 light: the browser holds no cookies for any domain
 PASS  home at 375 light: localStorage and sessionStorage are empty
 SHOT  home-1280-light.png (status 200)
 PASS  home at 1280 light: no sideways scrolling
-PASS  home at 1280 light: waiting list section and form are on the page
-PASS  home at 1280 light: waiting list section has no sideways scroll
-PASS  home at 1280 light: Join the waiting list button is fully visible
-PASS  home at 1280 light: consent tick box is fully visible
+PASS  home at 1280 light: the App Store badge link is fully visible and at least 44 by 44
+PASS  home at 1280 light: the App Store badge picture loads and keeps its shape
+PASS  home at 1280 light: Coming soon to Google Play. shows under the badge
+PASS  home at 1280 light: there is no waiting list section, form or input
 PASS  home at 1280 light: the browser holds no cookies for any domain
 PASS  home at 1280 light: localStorage and sessionStorage are empty
 SHOT  home-375-dark.png (status 200)
 PASS  home at 375 dark: no sideways scrolling
-PASS  home at 375 dark: waiting list section and form are on the page
-PASS  home at 375 dark: waiting list section has no sideways scroll
-PASS  home at 375 dark: Join the waiting list button is fully visible
-PASS  home at 375 dark: consent tick box is fully visible
+PASS  home at 375 dark: the App Store badge link is fully visible and at least 44 by 44
+PASS  home at 375 dark: the App Store badge picture loads and keeps its shape
+PASS  home at 375 dark: Coming soon to Google Play. shows under the badge
+PASS  home at 375 dark: there is no waiting list section, form or input
 PASS  home at 375 dark: the browser holds no cookies for any domain
 PASS  home at 375 dark: localStorage and sessionStorage are empty
 SHOT  home-1280-dark.png (status 200)
 PASS  home at 1280 dark: no sideways scrolling
-PASS  home at 1280 dark: waiting list section and form are on the page
-PASS  home at 1280 dark: waiting list section has no sideways scroll
-PASS  home at 1280 dark: Join the waiting list button is fully visible
-PASS  home at 1280 dark: consent tick box is fully visible
+PASS  home at 1280 dark: the App Store badge link is fully visible and at least 44 by 44
+PASS  home at 1280 dark: the App Store badge picture loads and keeps its shape
+PASS  home at 1280 dark: Coming soon to Google Play. shows under the badge
+PASS  home at 1280 dark: there is no waiting list section, form or input
 PASS  home at 1280 dark: the browser holds no cookies for any domain
 PASS  home at 1280 dark: localStorage and sessionStorage are empty
 PASS  home at 320: no sideways scrolling
-PASS  home: the waiting list form is rendered before axe-core runs
-PASS  home: axe-core finds no violations (46 rules passed, 0 needing manual review: none)
+PASS  home: a screen reader hears one link named Download on the App Store, there before axe-core runs
+PASS  home: axe-core finds no violations (40 rules passed, 0 needing manual review: none)
 TREE  home
   [header]
       - banner:
@@ -50,12 +50,11 @@ TREE  home
       - 'region "Habit tracker for couples and friends: one grid, one shared streak"':
         - 'heading "Habit tracker for couples and friends: one grid, one shared streak" [level=1]'
         - paragraph: WeStreak is a habit tracker for two people. You and your partner, or a friend, tick off your habits on one shared grid and keep one streak going together. One plan covers you both.
-        - list:
-          - listitem: Coming soon to the App Store.
-          - listitem: Coming soon to Google Play.
         - paragraph:
-          - link "Join the waiting list":
-            - /url: "#waiting-list"
+          - link "Download on the App Store":
+            - /url: https://apps.apple.com/app/id6823546023
+            - img "Download on the App Store"
+        - paragraph: Coming soon to Google Play.
   [pricing]
       - region "Pricing":
         - heading "Pricing" [level=2]
@@ -279,15 +278,19 @@ TREE  invite
           - status
         - listitem:
           - paragraph: Get WeStreak.
-          - paragraph: Coming soon to the App Store and Google Play.
+          - paragraph:
+            - link "Download on the App Store":
+              - /url: https://apps.apple.com/app/id6823546023
+              - img "Download on the App Store"
+          - paragraph: Coming soon to Google Play.
         - listitem: Open WeStreak, tap I have an invite code or link, and paste the link. Or type the six-character code your partner sent you.
       - paragraph: Invites last 14 days. If yours has run out, ask your partner to send a new one.
 SHOT  home-1280-zoom200-light.png
 PASS  home at 200 percent zoom: no sideways scrolling
-PASS  home at 200 percent zoom: waiting list section and form are on the page
-PASS  home at 200 percent zoom: waiting list section has no sideways scroll
-PASS  home at 200 percent zoom: Join the waiting list button is fully visible
-PASS  home at 200 percent zoom: consent tick box is fully visible
+PASS  home at 200 percent zoom: the App Store badge link is fully visible and at least 44 by 44
+PASS  home at 200 percent zoom: the App Store badge picture loads and keeps its shape
+PASS  home at 200 percent zoom: Coming soon to Google Play. shows under the badge
+PASS  home at 200 percent zoom: there is no waiting list section, form or input
 PASS  invite address is served by 404.html with status 404
 PASS  invite page title is You're Invited to WeStreak
 PASS  invite content is shown
@@ -298,15 +301,16 @@ PASS  announcement sits in a polite live region
 PASS  clipboard holds the full page address
 PASS  /invite with no code also shows the invite content
 PASS  without JavaScript the not-found content shows
-PASS  invite as published, iPhone: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
-PASS  invite as published, iPhone: no badge is visible
-PASS  invite as published, iPhone: no link named Download on the App Store is offered
+PASS  invite as published, iPhone: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite as published, iPhone: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite as published, iPhone: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
 PASS  invite as published, iPhone: no link named Get it on Google Play is offered
+PASS  W11: on a phone-sized iPhone visit the invite page shows the App Store badge and does not say the App Store is coming soon
 PASS  invite as published, iPhone: the three new steps show
 PASS  invite as published, iPhone: the Copy invite link button sits inside step 1, with the status line straight after it
 PASS  invite as published, iPhone: the button copies the page address and says Invite link copied.
 PASS  invite as published, iPhone: axe-core finds no violations
-PASS  invite as published, Android: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite as published, Android: step 2 reads exactly Get WeStreak. Coming soon to Google Play.
 PASS  invite as published, Android: no badge is visible
 PASS  invite as published, Android: no link named Download on the App Store is offered
 PASS  invite as published, Android: no link named Get it on Google Play is offered
@@ -314,14 +318,29 @@ PASS  invite as published, Android: the three new steps show
 PASS  invite as published, Android: the Copy invite link button sits inside step 1, with the status line straight after it
 PASS  invite as published, Android: the button copies the page address and says Invite link copied.
 PASS  invite as published, Android: axe-core finds no violations
-PASS  invite as published, desktop: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
-PASS  invite as published, desktop: no badge is visible
-PASS  invite as published, desktop: no link named Download on the App Store is offered
+PASS  invite as published, desktop: step 2 reads exactly Get WeStreak. Coming soon to Google Play.
+PASS  invite as published, desktop: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite as published, desktop: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
 PASS  invite as published, desktop: no link named Get it on Google Play is offered
 PASS  invite as published, desktop: the three new steps show
 PASS  invite as published, desktop: the Copy invite link button sits inside step 1, with the status line straight after it
 PASS  invite as published, desktop: the button copies the page address and says Invite link copied.
 PASS  invite as published, desktop: axe-core finds no violations
+PASS  invite test copy with both stores off, iPhone: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores off, iPhone: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite test copy with both stores off, iPhone: no badge is visible
+PASS  invite test copy with both stores off, iPhone: no link named Download on the App Store is offered
+PASS  invite test copy with both stores off, iPhone: no link named Get it on Google Play is offered
+PASS  invite test copy with both stores off, Android: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores off, Android: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite test copy with both stores off, Android: no badge is visible
+PASS  invite test copy with both stores off, Android: no link named Download on the App Store is offered
+PASS  invite test copy with both stores off, Android: no link named Get it on Google Play is offered
+PASS  invite test copy with both stores off, desktop: the test flipped the STORE_LIVE switch in its own copy of 404.html
+PASS  invite test copy with both stores off, desktop: step 2 reads exactly Get WeStreak. Coming soon to the App Store and Google Play.
+PASS  invite test copy with both stores off, desktop: no badge is visible
+PASS  invite test copy with both stores off, desktop: no link named Download on the App Store is offered
+PASS  invite test copy with both stores off, desktop: no link named Get it on Google Play is offered
 PASS  invite test copy with the App Store on only, iPhone: the test flipped the STORE_LIVE switch in its own copy of 404.html
 PASS  invite test copy with the App Store on only, iPhone: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
 PASS  invite test copy with the App Store on only, iPhone: the only badge shown is Download on the App Store, and its picture loads
@@ -385,18 +404,14 @@ TAB   home page keyboard order:
       2. a "WeStreak" href=/ focusRing=true size=151x48
       3. a "Home" href=/ focusRing=true size=80x48
       4. a "Support" href=/support focusRing=true size=97x48
-      5. a "Join the waiting list" href=#waiting-list focusRing=true size=207x52
-      6. input "" href= focusRing=true size=576x52
-      7. input "" href= focusRing=true size=48x48
-      8. button "Join the waiting list" href= focusRing=true size=207x52
-      9. a "EmailOctopus" href=https://emailoctopus.com focusRing=true size=107x48
-      10. a "Privacy policy" href=/privacy focusRing=true size=128x48
-      11. a "Terms of use" href=/terms focusRing=true size=121x48
-      12. a "Support" href=/support focusRing=true size=80x48
-      13. a "Delete account" href=/delete-account focusRing=true size=137x48
-      14. a "Leeam Applications" href=https://leeamapplications.com focusRing=true size=174x48
-      15. a "info@leeamapplications.com" href=mailto:info@leeamapplications.com focusRing=true size=248x48
-      16. body
+      5. a "" href=https://apps.apple.com/app/id6823546023 focusRing=true size=162x54
+      6. a "Privacy policy" href=/privacy focusRing=true size=128x48
+      7. a "Terms of use" href=/terms focusRing=true size=121x48
+      8. a "Support" href=/support focusRing=true size=80x48
+      9. a "Delete account" href=/delete-account focusRing=true size=137x48
+      10. a "Leeam Applications" href=https://leeamapplications.com focusRing=true size=174x48
+      11. a "info@leeamapplications.com" href=mailto:info@leeamapplications.com focusRing=true size=248x48
+      12. body
 PASS  first Tab stop is the skip link
 PASS  every Tab stop shows a visible focus ring
 PASS  every link and button in the Tab order is at least 48 by 48
@@ -557,7 +572,6 @@ PASS  W9 terms at 375 dark: axe-core finds no violations and nothing scrolls sid
 PASS  W9 terms at 1280 dark: the corrected words show
 PASS  W9 terms at 1280 dark: nothing on the page is still to be confirmed
 PASS  W9 terms at 1280 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
-PASS  no request left the local server from any page but the home page (no fonts, trackers or CDNs)
-PASS  home page: the only outside requests are to eomail5.com (seen: none)
+PASS  no request left the local server from any page (no fonts, trackers or CDNs)
 
 RESULT: PASS (0 failed)

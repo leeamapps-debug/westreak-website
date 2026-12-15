@@ -65,7 +65,7 @@
         {"@type": "Question", "name": "What if one of us misses a day?", "acceptedAnswer": {"@type": "Answer", "text": "A streak save covers a day when only one of you finished. You earn one every 14 days in a row together, up to three. For a holiday or illness, take a break instead."}},
         {"@type": "Question", "name": "What happens if we stop paying?", "acceptedAnswer": {"@type": "Answer", "text": "Your shared streak is frozen and kept for 30 days. Start Premium again within 30 days and it carries on where it stopped."}},
         {"@type": "Question", "name": "How do I cancel?", "acceptedAnswer": {"@type": "Answer", "text": "On iPhone, open Settings, tap your name, then Subscriptions. On Android, open Google Play, then Payments and subscriptions. The Manage subscription button in WeStreak's Settings takes you there."}},
-        {"@type": "Question", "name": "Does WeStreak work on Android?", "acceptedAnswer": {"@type": "Answer", "text": "WeStreak is launching on iPhone first, with Android following soon after."}},
+        {"@type": "Question", "name": "Does WeStreak work on Android?", "acceptedAnswer": {"@type": "Answer", "text": "WeStreak is out now on iPhone. Android is coming soon to Google Play."}},
         {"@type": "Question", "name": "Does WeStreak work with VoiceOver?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. WeStreak was built and tested with VoiceOver by a founder who uses it every day."}}
       ]
     }
@@ -94,12 +94,9 @@
       <div>
         <h1 id="hero-heading">Habit tracker for couples and friends: one grid, one shared streak</h1>
         <p class="lede">WeStreak is a habit tracker for two people. You and your partner, or a friend, tick off your habits on one shared grid and keep one streak going together. One plan covers you both.</p>
-        <!-- Launch day: replace the two plain lines below with the official App Store and Google Play badges, each a link to the store listing. The copy file's note: Swapped for the official store badges on launch day. -->
-        <ul class="coming-soon" role="list">
-          <li>Coming soon to the App Store.</li>
-          <li>Coming soon to Google Play.</li>
-        </ul>
-        <p class="hero-cta"><a class="button" href="#waiting-list">Join the waiting list</a></p>
+        <!-- The Google Play badge goes in here, beside the App Store badge, when Android launches. -->
+        <p class="hero-cta"><a class="store-badge" href="https://apps.apple.com/app/id6823546023"><img src="/images/badges/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a></p>
+        <p>Coming soon to Google Play.</p>
       </div>
       <!-- Decorative: a week of habits for two people, drawn in HTML and CSS. Hidden from screen readers; nothing on the page relies on it. -->
       <div class="grid-card" aria-hidden="true">
@@ -131,32 +128,6 @@
           <span class="n">12</span><span class="lbl">days together</span>
         </div>
       </div>
-    </section>
-
-    <!-- The waiting list (W3). The site's own form, in the site's own HTML and CSS. waitlist.js sends it to EmailOctopus
-         from the page, with no cookies and no browser storage; without JavaScript the browser posts it there itself. -->
-    <section class="waiting-list" id="waiting-list" aria-labelledby="waiting-list-heading">
-      <h2 id="waiting-list-heading">Be first to know when WeStreak launches</h2>
-      <p class="lede">Join the waiting list and get your first month of WeStreak Premium free when we launch. One plan covers you and your partner.</p>
-      <form id="waiting-list-form" class="waitlist-form" action="https://eomail5.com/form/2d277408-db74-11f1-9b02-7573fce5345f" method="post">
-        <div class="waitlist-fields">
-          <div class="field">
-            <label for="waitlist-email">Email address</label>
-            <input id="waitlist-email" name="field_0" type="email" autocomplete="email" required aria-required="true" aria-describedby="waitlist-status">
-          </div>
-          <!-- The hidden anti-bot field the EmailOctopus form sends. It stays empty; a form that fills it in is turned away. -->
-          <div class="waitlist-hp" hidden aria-hidden="true">
-            <input type="text" name="hpc4b27b6e-eb38-11e9-be00-06b4694bee2a" tabindex="-1" autocomplete="off">
-          </div>
-          <div class="consent">
-            <input id="waitlist-consent" name="consent" type="checkbox" value="on" required aria-required="true" aria-describedby="waitlist-status">
-            <label for="waitlist-consent">I'm 18 or over and happy for Leeam Applications to email me about WeStreak. I can unsubscribe at any time.</label>
-          </div>
-          <button type="submit" class="button">Join the waiting list</button>
-        </div>
-        <p id="waitlist-status" class="status" role="status" aria-live="polite" tabindex="-1"></p>
-      </form>
-      <p class="powered">Powered by <a href="https://emailoctopus.com">EmailOctopus</a></p>
     </section>
 
     <section aria-labelledby="screens-heading">
@@ -228,15 +199,13 @@
       <h3>How do I cancel?</h3>
       <p>On iPhone, open Settings, tap your name, then Subscriptions. On Android, open Google Play, then Payments and subscriptions. The Manage subscription button in WeStreak's Settings takes you there.</p>
       <h3>Does WeStreak work on Android?</h3>
-      <p>WeStreak is launching on iPhone first, with Android following soon after.</p>
+      <p>WeStreak is out now on iPhone. Android is coming soon to Google Play.</p>
       <h3>Does WeStreak work with VoiceOver?</h3>
       <p>Yes. WeStreak was built and tested with VoiceOver by a founder who uses it every day.</p>
     </section>
 
   </div>
 </main>
-
-<script src="/waitlist.js" defer></script>
 
 <footer class="site-footer">
   <div class="wrap">
