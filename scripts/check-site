@@ -34,7 +34,7 @@ PRIVACY_WL = {
     ],
     "who_helps": "EmailOctopus runs our waiting list. It receives your email address and the emails we send you. EmailOctopus is based in the United Kingdom and stores the list in the European Union.",
     "how_long": "The waiting list: until you unsubscribe, or until we close the list, whichever comes first. Then your address is deleted.",
-    "website": "westreakapp.com sets no cookies, has no analytics and no adverts. The waiting list form sends what you type straight to EmailOctopus and sets no cookies either. When you open an invite link",
+    "website": "westreakapp.com sets no cookies, has no analytics and no adverts. When you open an invite link",
 }
 
 PAGES = {
@@ -383,7 +383,7 @@ def check_privacy_waiting_list(root, label):
     # 8. Our website
     web = by_id.get("website")
     web_text = norm(web.text()) if web is not None else ""
-    check(P["website"] in web_text, label + ": Our website says the form sets no cookies either", web_text[:120])
+    check(P["website"] in web_text and "waiting list form" not in vis, label + ": W11, Our website no longer mentions the waiting list form", web_text[:200])
 
 
 # ---------- nudges that name habits, sealed promises and rewards (W4) ----------
@@ -637,6 +637,11 @@ def check_w5_terms(root, html, label):
           label + ": W5 change 6, Pairing with a partner says all your habits, both shared and just for you", str(pairing[1:2])[:400])
     check(W5["terms_pair_old"] not in html and W5["terms_deleted"] not in html,
           label + ": W5 change 6, the old words and the stay private sentence are gone")
+
+
+def check_w11_llms(llms):
+    check(llms.count(" in the United Kingdom. " + W11_LLMS + "\n") == 1 and "Launching on iPhone" not in llms,
+          "llms.txt: W11, says WeStreak is out now on iPhone, with Android coming soon")
 
 
 def check_w5_llms(llms):
@@ -1343,6 +1348,7 @@ W11_ANDROID = "WeStreak is out now on iPhone. Android is coming soon to Google P
 W11_ANDROID_OLD = "WeStreak is launching on iPhone first"
 W11_PHONES_Q = "My partner and I use different phones."
 W11_PHONES = "WeStreak is out now on iPhone. Android is coming soon, and partners on iPhone and Android will be able to pair."
+W11_LLMS = "Out now on iPhone. Android is coming soon to Google Play."
 W11_PRIVACY_DATE = "15 December 2026"
 W11_TERMS_DATE = "12 December 2026"
 # (the new passage, words of the old one)
@@ -1757,6 +1763,7 @@ def main():
     # W5: habits kept just for one person are shown to the partner, so no page may promise that they stay private
     if llms:
         check_w5_llms(llms)
+        check_w11_llms(llms)
     for gone in W5_GONE:
         where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if gone.lower() in norm(content).lower()]
         check(not where, "W5: no page and no llms.txt contains the words " + gone, ", ".join(where))
