@@ -280,10 +280,15 @@ section h3 { margin-top: 1.75rem; }
   background: var(--surface);
 }
 
-.hero-cta { margin-top: 1.25rem; }
+/* The two store badges sit side by side, or one under the other when there is no room. */
+.hero-cta { margin-top: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 /* The link is a block the size of its badge, so the whole picture can be tapped and takes the focus ring. */
 .store-badge { display: inline-block; }
 .store-badge img { display: block; }
+/* Google's picture has 13 pixels of clear space built in on every side. Pulling it in by that much lines the two badges up. */
+.store-badge + .store-badge { margin: -13px; }
+/* Its focus ring hugs the badge too, 3 pixels out, so it stays on the screen and off the App Store badge. */
+.store-badge + .store-badge:focus-visible { outline-offset: -10px; }
 
 /* The decorative habit grid: a week for two people, built in HTML and CSS. */
 .grid-card {

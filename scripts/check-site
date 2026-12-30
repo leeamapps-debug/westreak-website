@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import sys
+from html import unescape
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -90,7 +91,7 @@ FAQ = [
     ("How do I cancel?",
      "On iPhone, open Settings, tap your name, then Subscriptions. On Android, open Google Play, then Payments and subscriptions. The Manage subscription button in WeStreak's Settings takes you there."),
     ("Does WeStreak work on Android?",
-     "WeStreak is out now on iPhone. Android is coming soon to Google Play."),
+     "Yes. WeStreak is out now on iPhone and Android, and an iPhone and an Android phone can pair with each other."),
     ("Does WeStreak work with VoiceOver?",
      "Yes. WeStreak was built and tested with VoiceOver by a founder who uses it every day."),
 ]
@@ -639,11 +640,6 @@ def check_w5_terms(root, html, label):
           label + ": W5 change 6, the old words and the stay private sentence are gone")
 
 
-def check_w11_llms(llms):
-    check(llms.count(" in the United Kingdom. " + W11_LLMS + "\n") == 1 and "Launching on iPhone" not in llms,
-          "llms.txt: W11, says WeStreak is out now on iPhone, with Android coming soon")
-
-
 def check_w5_llms(llms):
     check(llms.count(W5["llms"]) == 1 and ("sealed promises from your partner; " + W5["llms"] + "; reminders.") in llms,
           "llms.txt: W5 change 7, habits just for one person count toward the shared streak and the partner can see them")
@@ -752,15 +748,15 @@ def check_w5_invite(root, html, label):
     check(norm(three.text()) == I["step3"] and not _elements(three), label + ": W5, step 3 reads as approved", norm(three.text())[:160])
     check(not [o for o in I["old_steps"] if o in html], label + ": W5, the old steps are gone")
 
-    # the launch-day switch at the top of the invite script: the App Store on since W11, Google Play still off
+    # the launch-day switch at the top of the invite script: the App Store on since W11, Google Play since W12
     scripts = [s.text() for s in root.find_all("script") if "src" not in s.attrs and s.attrs.get("type") != "application/ld+json"]
     js = scripts[0] if len(scripts) == 1 else ""
     m = re.search(r"var\s+STORE_LIVE\s*=\s*\{(.*?)\};", js, re.S)
     body = m.group(1) if m else ""
     offs = {key: re.findall(r"\b" + key + r"\s*:\s*(true|false)\b", body) for _s, key, _h, _a, _r in W5_BADGES}
-    check(len(scripts) == 1 and m is not None and offs == {"appStore": ["true"], "googlePlay": ["false"]} and js.count("STORE_LIVE") >= 3
-          and len(re.findall(r"\b(?:appStore|googlePlay)\s*:\s*true\b", js)) == 1,
-          label + ": W11 change 6, the script has a STORE_LIVE setting with the App Store true and Google Play false", str(offs))
+    check(len(scripts) == 1 and m is not None and offs == {"appStore": ["true"], "googlePlay": ["true"]} and js.count("STORE_LIVE") >= 3
+          and len(re.findall(r"\b(?:appStore|googlePlay)\s*:\s*true\b", js)) == 2,
+          label + ": W12 change 5, the script has a STORE_LIVE setting with the App Store true and Google Play true", str(offs))
     check(m is not None and "window.location.pathname" in js and m.start() < js.index("window.location.pathname")
           and "launch" in js[:m.start()].lower() and body.count("//") >= 2,
           label + ": W5, the STORE_LIVE setting sits at the top of the script with a launch-day comment and a comment per store")
@@ -1338,17 +1334,8 @@ def check_w10(parsed, pages_html):
 # ---------- iPhone launch day, and the waiting list closed (W11) ----------
 # Words from WESTREAK-website-copy-W11-launch-2026-12-15.md, approved by Liam on 15 December 2026. Change 6 (STORE_LIVE)
 # is checked in check_w5_invite, the privacy page's places in check_privacy_waiting_list, and the dates in check_w9.
+# What W11 said about Google Play and Android was replaced on Android launch day: see W12 below.
 
-W11_STORE_URL = "https://apps.apple.com/app/id6823546023"
-W11_BADGE = "images/badges/app-store-badge.svg"
-W11_BADGE_ALT = "Download on the App Store"
-W11_SOON = "Coming soon to Google Play."
-W11_ANDROID_Q = "Does WeStreak work on Android?"
-W11_ANDROID = "WeStreak is out now on iPhone. Android is coming soon to Google Play."
-W11_ANDROID_OLD = "WeStreak is launching on iPhone first"
-W11_PHONES_Q = "My partner and I use different phones."
-W11_PHONES = "WeStreak is out now on iPhone. Android is coming soon, and partners on iPhone and Android will be able to pair."
-W11_LLMS = "Out now on iPhone. Android is coming soon to Google Play."
 W11_PRIVACY_DATE = "15 December 2026"
 W11_TERMS_DATE = "12 December 2026"
 # (the new passage, words of the old one)
@@ -1369,50 +1356,8 @@ def _answer(section, question):
     return None
 
 
-def check_w11_home(p, html, label):
-    root = p.root
-    hero = _section(root, "hero-heading")
-    links = hero.find_all("a") if hero is not None else []
-    a = links[0] if len(links) == 1 else Node("a", [], None)
-    imgs = a.find_all("img")
-    img = imgs[0].attrs if len(imgs) == 1 else {}
-    check(len(links) == 1 and a.attrs.get("href") == W11_STORE_URL and "target" not in a.attrs,
-          label + ": W11 change 1, the hero has one link, going to " + W11_STORE_URL + " in the same tab", str([x.attrs.get("href") for x in links]))
-    check(img.get("src") == "/" + W11_BADGE and img.get("alt") == W11_BADGE_ALT and not norm(a.text()) and not a.attrs.get("aria-label"),
-          label + ": W11 change 1, that link holds the official App Store badge with alt text exactly " + W11_BADGE_ALT, str(img))
-    size = _svg_size(read(W11_BADGE))
-    w, h = img.get("width", ""), img.get("height", "")
-    check(size is not None and w.isdigit() and h.isdigit() and int(h) > 0 and abs((int(w) / int(h)) / (size[0] / size[1]) - 1) <= 0.02,
-          label + ": W11 change 1, the badge has width and height attributes that keep the artwork's shape", "width %r height %r artwork %r" % (w, h, size))
-    paras = hero.find_all("p") if hero is not None else []
-    i = next((n for n, x in enumerate(paras) if x.find_all("img")), -1)
-    check(_doc_text(root).count(W11_SOON) == 1 and i >= 0 and [norm(x.text()) for x in paras[i + 1:i + 2]] == [W11_SOON],
-          label + ": W11 change 1, " + W11_SOON + " appears once, as the paragraph straight after the badge", str([norm(x.text()) for x in paras[1:]]))
-    play = [n.tag for n in root.walk() if "google-play" in n.attrs.get("src", "") or "google play" in n.attrs.get("alt", "").lower()
-            or "play.google.com" in n.attrs.get("href", "")]
-    check(i >= 0 and not play, label + ": W11 change 1, the page has the App Store badge and no Google Play badge or link", str(play))
-    notes = [c for c in p.comments if "Google Play badge" in c]
-    check(len(notes) == 1 and "Android launches" in notes[0] and "\n" not in notes[0] and "Launch day:" not in html,
-          label + ": W11 change 1, a one-line comment says the Google Play badge goes in when Android launches, in place of the launch-day comment", str(notes))
-    visible = _answer(_section(root, "questions-heading"), W11_ANDROID_Q)
-    hidden = []
-    for s in root.find_all("script"):
-        if s.attrs.get("type") == "application/ld+json":
-            try:
-                data = json.loads(s.text())
-            except json.JSONDecodeError:
-                continue
-            hidden += [(q.get("acceptedAnswer") or {}).get("text") for g in data.get("@graph", []) for q in g.get("mainEntity", []) if q.get("name") == W11_ANDROID_Q]
-    check(visible == W11_ANDROID and hidden == [visible] and W11_ANDROID_OLD not in html,
-          label + ": W11 change 3, the answer about Android reads as approved, and the search engine copy matches it", str((visible, hidden)))
-
-
 def check_w11_everywhere(parsed, texts):
-    """The other pages' new words, and no trace of the waiting list form anywhere."""
-    html = {f: t for f, t in texts if f.endswith(".html")}
-    got = _answer(_section(parsed["support.html"].root, "common-heading"), W11_PHONES_Q)
-    check(got == W11_PHONES and W11_ANDROID_OLD not in html["support.html"],
-          "support.html: W11 change 4, the answer to " + W11_PHONES_Q + " reads as approved", str(got))
+    """The privacy page's new words, and no trace of the waiting list form anywhere."""
     privacy = _doc_text(parsed["privacy.html"].root)
     for new, old in W11_PRIVACY:
         check(privacy.count(new) == 1 and old not in privacy, "privacy.html: W11 change 5, the new words appear once and the old ones are gone: " + new[:60],
@@ -1433,6 +1378,91 @@ def check_w11_everywhere(parsed, texts):
         where = sorted(f for f, t in texts if words in norm(t).lower())
         check(not where, "W11 change 2: no page, stylesheet or text file contains " + words, ", ".join(where))
     check(".waiting-list" not in dict(texts).get("styles.css", ".waiting-list"), "styles.css: W11 change 2, has no waiting list rule")
+
+
+# ---------- Android launch day (W12), and no em dash anywhere ----------
+# Words from WESTREAK-website-copy-W12-android-launch-2026-12-30.md, approved by Liam on 30 December 2026. Change 5
+# (STORE_LIVE) is checked in check_w5_invite.
+
+W12_ANDROID_Q = "Does WeStreak work on Android?"
+W12_ANDROID = "Yes. WeStreak is out now on iPhone and Android, and an iPhone and an Android phone can pair with each other."
+W12_PHONES_Q = "My partner and I use different phones."
+W12_PHONES = "That's fine. WeStreak is out now on iPhone and Android, and the two can pair with each other."
+W12_LLMS = "Out now on iPhone and Android."
+W12_SYSTEMS = "iOS, Android"
+# Words of the answers W11 and earlier gave about Android. They must appear nowhere on the site.
+W12_GONE = ["out now on iPhone. Android", "Android is coming soon", "launching on iPhone first"]
+# (store, the width and height its badge has in the hero, which are the ones the invite page uses)
+W12_SIZES = {"App Store": ("162", "54"), "Google Play": ("208", "80")}
+
+
+def check_w12_home(p, html, label):
+    root = p.root
+    hero = _section(root, "hero-heading")
+    links = hero.find_all("a") if hero is not None else []
+    wanted = [b[2] for b in W5_BADGES]
+    check([x.attrs.get("href") for x in links] == wanted and all(x.parent is links[0].parent and x.parent.tag == "p" for x in links),
+          label + ": W12 change 1, the hero has two links, the App Store first and Google Play second, in one paragraph", str([x.attrs.get("href") for x in links]))
+    for store, _key, href, alt, rel in W5_BADGES:
+        mine = [x for x in links if x.attrs.get("href") == href]
+        a = mine[0] if len(mine) == 1 else Node("a", [], None)
+        imgs = a.find_all("img")
+        img = imgs[0].attrs if len(imgs) == 1 else {}
+        check(len(mine) == 1 and "target" not in a.attrs and "store-badge" in (a.attrs.get("class") or "").split(),
+              label + ": W12 change 1, the " + store + " badge is one link to " + href + ", in the same tab, in the store-badge style", str(a.attrs))
+        check(img.get("src") == "/" + rel and img.get("alt") == alt and not norm(a.text()) and not a.attrs.get("aria-label"),
+              label + ": W12 change 1, the " + store + " link holds the official badge with alt text exactly " + alt, str(img))
+        check((img.get("width"), img.get("height")) == W12_SIZES[store],
+              label + ": W12 change 1, the " + store + " badge is %s wide and %s high" % W12_SIZES[store], "width %r height %r" % (img.get("width"), img.get("height")))
+    notes = [c for c in p.comments if "Google Play badge" in c or "Launch day:" in c]
+    check(not notes, label + ": W12 change 1, the comment about the Google Play badge going in later is gone", str(notes))
+    visible = _answer(_section(root, "questions-heading"), W12_ANDROID_Q)
+    hidden, systems = [], []
+    for s in root.find_all("script"):
+        if s.attrs.get("type") == "application/ld+json":
+            try:
+                data = json.loads(s.text())
+            except json.JSONDecodeError:
+                continue
+            for g in data.get("@graph", []):
+                hidden += [(q.get("acceptedAnswer") or {}).get("text") for q in g.get("mainEntity", []) if q.get("name") == W12_ANDROID_Q]
+                systems += [g["operatingSystem"]] if "operatingSystem" in g else []
+    check(visible == W12_ANDROID and hidden == [visible],
+          label + ": W12 change 2, the answer about Android reads as approved, and the search engine copy matches it", str((visible, hidden)))
+    check(systems == [W12_SYSTEMS], label + ": W12 change 6, operatingSystem is " + W12_SYSTEMS, str(systems))
+
+
+def check_w12_llms(llms):
+    check(llms.count(" in the United Kingdom. " + W12_LLMS + "\n") == 1, "llms.txt: W12 change 4, says WeStreak is out now on iPhone and Android")
+
+
+def check_w12_everywhere(parsed, texts):
+    got = _answer(_section(parsed["support.html"].root, "common-heading"), W12_PHONES_Q)
+    check(got == W12_PHONES, "support.html: W12 change 3, the answer to " + W12_PHONES_Q + " reads as approved", str(got))
+    for words in W12_GONE:
+        where = sorted(f for f, t in texts if words.lower() in norm(t).lower())
+        check(not where, "W12: no page, stylesheet or text file contains " + words, ", ".join(where))
+    # The invite page keeps its coming soon words, hidden, for the switch. A visitor must meet none.
+    soon = sorted(f for f, p in parsed.items() if "coming soon" in norm("".join(c for n, c in body_text_nodes(p.root) if not n.is_hidden())).lower())
+    soon += [f for f, t in texts if f == "llms.txt" and "coming soon" in t.lower()]
+    check(not soon, "W12: nothing a visitor can read says coming soon, on any page or in llms.txt", ", ".join(soon))
+    apps = sorted({n.attrs["href"] for p in parsed.values() for n in p.root.walk() if "play.google.com/store/apps" in n.attrs.get("href", "")})
+    check(apps == [W5_BADGES[1][2]], "W12: every link to an app on Google Play goes to com.westreak.app and nothing else", str(apps))
+
+
+def check_no_em_dash():
+    """No em dash in any page, llms.txt or site.webmanifest, as the character or written as a code. VoiceOver does not read them."""
+    files = sorted(f for f in os.listdir(ROOT) if f.endswith(".html")) + ["llms.txt", "site.webmanifest"]
+    where = []
+    for f in files:
+        if not os.path.isfile(os.path.join(ROOT, f)):
+            where.append(f + " is missing")
+            continue
+        text = unescape(read(f))
+        n = text.count(chr(0x2014)) + len(re.findall(r"\\u2014|\\u\{2014\}", text, re.I))
+        if n:
+            where.append("%s has %d" % (f, n))
+    check(not where, "no em dash appears in any page, llms.txt or site.webmanifest", "; ".join(where))
 
 
 # ---------- the checks ----------
@@ -1651,7 +1681,7 @@ def main():
             check_w6_privacy(root, html, label)
         if fname == "index.html":
             check_w8_home(root, html, label)
-            check_w11_home(p, html, label)
+            check_w12_home(p, html, label)
         if fname == "privacy.html":
             check_w8_privacy(root, html, label)
         if fname == "terms.html":
@@ -1694,7 +1724,7 @@ def main():
             if app:
                 a = app[0]
                 if a.get("name") != "WeStreak: Habit Tracker for 2": bad.append("name")
-                if a.get("operatingSystem") != "iOS": bad.append("operatingSystem")
+                if a.get("operatingSystem") != W12_SYSTEMS: bad.append("operatingSystem")
                 if a.get("applicationCategory") != "HealthApplication": bad.append("applicationCategory")
                 if a.get("url") != SITE + "/": bad.append("url")
                 off = a.get("offers") or {}
@@ -1742,11 +1772,18 @@ def main():
     js_files = sorted(f for f in os.listdir(ROOT) if f.endswith(".js") or f.endswith(".mjs"))
     check(not js_files, "W11: there is no script file at the site root", str(js_files))
 
-    # W11: the support and privacy words, and no trace of the waiting list form
+    # W11: the privacy words, and no trace of the waiting list form
     if all(f in parsed for f in PAGES):
         check_w11_everywhere(parsed, text_files)
     else:
         check(False, "W11: every page is there to be checked")
+
+    # W12: Android launch day, and no em dash anywhere
+    if all(f in parsed for f in PAGES):
+        check_w12_everywhere(parsed, text_files)
+    else:
+        check(False, "W12: every page is there to be checked")
+    check_no_em_dash()
 
     # llms.txt
     if os.path.isfile(os.path.join(ROOT, "llms.txt")):
@@ -1763,7 +1800,7 @@ def main():
     # W5: habits kept just for one person are shown to the partner, so no page may promise that they stay private
     if llms:
         check_w5_llms(llms)
-        check_w11_llms(llms)
+        check_w12_llms(llms)
     for gone in W5_GONE:
         where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if gone.lower() in norm(content).lower()]
         check(not where, "W5: no page and no llms.txt contains the words " + gone, ", ".join(where))

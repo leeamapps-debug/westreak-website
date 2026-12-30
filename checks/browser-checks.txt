@@ -1,37 +1,58 @@
 SHOT  home-375-light.png (status 200)
 PASS  home at 375 light: no sideways scrolling
+PASS  home at 375 light: the hero has the App Store link and then the Google Play link, both opening in the same tab
 PASS  home at 375 light: the App Store badge link is fully visible and at least 44 by 44
 PASS  home at 375 light: the App Store badge picture loads and keeps its shape
-PASS  home at 375 light: Coming soon to Google Play. shows under the badge
+PASS  home at 375 light: the Google Play badge link is fully visible and at least 44 by 44
+PASS  home at 375 light: the Google Play badge picture loads and keeps its shape
+PASS  home at 375 light: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other
+PASS  home at 375 light: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge
+PASS  home at 375 light: nothing in the hero is called coming soon
 PASS  home at 375 light: there is no waiting list section, form or input
 PASS  home at 375 light: the browser holds no cookies for any domain
 PASS  home at 375 light: localStorage and sessionStorage are empty
 SHOT  home-1280-light.png (status 200)
 PASS  home at 1280 light: no sideways scrolling
+PASS  home at 1280 light: the hero has the App Store link and then the Google Play link, both opening in the same tab
 PASS  home at 1280 light: the App Store badge link is fully visible and at least 44 by 44
 PASS  home at 1280 light: the App Store badge picture loads and keeps its shape
-PASS  home at 1280 light: Coming soon to Google Play. shows under the badge
+PASS  home at 1280 light: the Google Play badge link is fully visible and at least 44 by 44
+PASS  home at 1280 light: the Google Play badge picture loads and keeps its shape
+PASS  home at 1280 light: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other
+PASS  home at 1280 light: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge
+PASS  home at 1280 light: nothing in the hero is called coming soon
 PASS  home at 1280 light: there is no waiting list section, form or input
 PASS  home at 1280 light: the browser holds no cookies for any domain
 PASS  home at 1280 light: localStorage and sessionStorage are empty
 SHOT  home-375-dark.png (status 200)
 PASS  home at 375 dark: no sideways scrolling
+PASS  home at 375 dark: the hero has the App Store link and then the Google Play link, both opening in the same tab
 PASS  home at 375 dark: the App Store badge link is fully visible and at least 44 by 44
 PASS  home at 375 dark: the App Store badge picture loads and keeps its shape
-PASS  home at 375 dark: Coming soon to Google Play. shows under the badge
+PASS  home at 375 dark: the Google Play badge link is fully visible and at least 44 by 44
+PASS  home at 375 dark: the Google Play badge picture loads and keeps its shape
+PASS  home at 375 dark: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other
+PASS  home at 375 dark: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge
+PASS  home at 375 dark: nothing in the hero is called coming soon
 PASS  home at 375 dark: there is no waiting list section, form or input
 PASS  home at 375 dark: the browser holds no cookies for any domain
 PASS  home at 375 dark: localStorage and sessionStorage are empty
 SHOT  home-1280-dark.png (status 200)
 PASS  home at 1280 dark: no sideways scrolling
+PASS  home at 1280 dark: the hero has the App Store link and then the Google Play link, both opening in the same tab
 PASS  home at 1280 dark: the App Store badge link is fully visible and at least 44 by 44
 PASS  home at 1280 dark: the App Store badge picture loads and keeps its shape
-PASS  home at 1280 dark: Coming soon to Google Play. shows under the badge
+PASS  home at 1280 dark: the Google Play badge link is fully visible and at least 44 by 44
+PASS  home at 1280 dark: the Google Play badge picture loads and keeps its shape
+PASS  home at 1280 dark: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other
+PASS  home at 1280 dark: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge
+PASS  home at 1280 dark: nothing in the hero is called coming soon
 PASS  home at 1280 dark: there is no waiting list section, form or input
 PASS  home at 1280 dark: the browser holds no cookies for any domain
 PASS  home at 1280 dark: localStorage and sessionStorage are empty
 PASS  home at 320: no sideways scrolling
 PASS  home: a screen reader hears one link named Download on the App Store, there before axe-core runs
+PASS  home: a screen reader hears one link named Get it on Google Play, there before axe-core runs
 PASS  home: axe-core finds no violations (40 rules passed, 0 needing manual review: none)
 TREE  home
   [header]
@@ -54,7 +75,9 @@ TREE  home
           - link "Download on the App Store":
             - /url: https://apps.apple.com/app/id6823546023
             - img "Download on the App Store"
-        - paragraph: Coming soon to Google Play.
+          - link "Get it on Google Play":
+            - /url: https://play.google.com/store/apps/details?id=com.westreak.app
+            - img "Get it on Google Play"
   [pricing]
       - region "Pricing":
         - heading "Pricing" [level=2]
@@ -282,14 +305,21 @@ TREE  invite
             - link "Download on the App Store":
               - /url: https://apps.apple.com/app/id6823546023
               - img "Download on the App Store"
-          - paragraph: Coming soon to Google Play.
+            - link "Get it on Google Play":
+              - /url: https://play.google.com/store/apps/details?id=com.westreak.app
+              - img "Get it on Google Play"
         - listitem: Open WeStreak, tap I have an invite code or link, and paste the link. Or type the six-character code your partner sent you.
       - paragraph: Invites last 14 days. If yours has run out, ask your partner to send a new one.
 SHOT  home-1280-zoom200-light.png
 PASS  home at 200 percent zoom: no sideways scrolling
+PASS  home at 200 percent zoom: the hero has the App Store link and then the Google Play link, both opening in the same tab
 PASS  home at 200 percent zoom: the App Store badge link is fully visible and at least 44 by 44
 PASS  home at 200 percent zoom: the App Store badge picture loads and keeps its shape
-PASS  home at 200 percent zoom: Coming soon to Google Play. shows under the badge
+PASS  home at 200 percent zoom: the Google Play badge link is fully visible and at least 44 by 44
+PASS  home at 200 percent zoom: the Google Play badge picture loads and keeps its shape
+PASS  home at 200 percent zoom: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other
+PASS  home at 200 percent zoom: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge
+PASS  home at 200 percent zoom: nothing in the hero is called coming soon
 PASS  home at 200 percent zoom: there is no waiting list section, form or input
 PASS  invite address is served by 404.html with status 404
 PASS  invite page title is You're Invited to WeStreak
@@ -310,18 +340,18 @@ PASS  invite as published, iPhone: the three new steps show
 PASS  invite as published, iPhone: the Copy invite link button sits inside step 1, with the status line straight after it
 PASS  invite as published, iPhone: the button copies the page address and says Invite link copied.
 PASS  invite as published, iPhone: axe-core finds no violations
-PASS  invite as published, Android: step 2 reads exactly Get WeStreak. Coming soon to Google Play.
-PASS  invite as published, Android: no badge is visible
+PASS  invite as published, Android: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite as published, Android: the only badge shown is Get it on Google Play, and its picture loads
 PASS  invite as published, Android: no link named Download on the App Store is offered
-PASS  invite as published, Android: no link named Get it on Google Play is offered
+PASS  invite as published, Android: a screen reader hears a link named Get it on Google Play, going to https://play.google.com/store/apps/details?id=com.westreak.app in the same tab
 PASS  invite as published, Android: the three new steps show
 PASS  invite as published, Android: the Copy invite link button sits inside step 1, with the status line straight after it
 PASS  invite as published, Android: the button copies the page address and says Invite link copied.
 PASS  invite as published, Android: axe-core finds no violations
-PASS  invite as published, desktop: step 2 reads exactly Get WeStreak. Coming soon to Google Play.
-PASS  invite as published, desktop: the only badge shown is Download on the App Store, and its picture loads
+PASS  invite as published, desktop: step 2 reads exactly Get WeStreak. with no coming soon words anywhere
+PASS  invite as published, desktop: the only badge shown is Download on the App Store and Get it on Google Play, and its picture loads
 PASS  invite as published, desktop: a screen reader hears a link named Download on the App Store, going to https://apps.apple.com/app/id6823546023 in the same tab
-PASS  invite as published, desktop: no link named Get it on Google Play is offered
+PASS  invite as published, desktop: a screen reader hears a link named Get it on Google Play, going to https://play.google.com/store/apps/details?id=com.westreak.app in the same tab
 PASS  invite as published, desktop: the three new steps show
 PASS  invite as published, desktop: the Copy invite link button sits inside step 1, with the status line straight after it
 PASS  invite as published, desktop: the button copies the page address and says Invite link copied.
@@ -405,14 +435,16 @@ TAB   home page keyboard order:
       3. a "Home" href=/ focusRing=true size=80x48
       4. a "Support" href=/support focusRing=true size=97x48
       5. a "" href=https://apps.apple.com/app/id6823546023 focusRing=true size=162x54
-      6. a "Privacy policy" href=/privacy focusRing=true size=128x48
-      7. a "Terms of use" href=/terms focusRing=true size=121x48
-      8. a "Support" href=/support focusRing=true size=80x48
-      9. a "Delete account" href=/delete-account focusRing=true size=137x48
-      10. a "Leeam Applications" href=https://leeamapplications.com focusRing=true size=174x48
-      11. a "info@leeamapplications.com" href=mailto:info@leeamapplications.com focusRing=true size=248x48
-      12. body
+      6. a "" href=https://play.google.com/store/apps/details?id=com.westreak.app focusRing=true size=208x80
+      7. a "Privacy policy" href=/privacy focusRing=true size=128x48
+      8. a "Terms of use" href=/terms focusRing=true size=121x48
+      9. a "Support" href=/support focusRing=true size=80x48
+      10. a "Delete account" href=/delete-account focusRing=true size=137x48
+      11. a "Leeam Applications" href=https://leeamapplications.com focusRing=true size=174x48
+      12. a "info@leeamapplications.com" href=mailto:info@leeamapplications.com focusRing=true size=248x48
+      13. body
 PASS  first Tab stop is the skip link
+PASS  W12: Tab goes from the App Store badge straight to the Google Play badge, each with a visible focus ring
 PASS  every Tab stop shows a visible focus ring
 PASS  every link and button in the Tab order is at least 48 by 48
 PASS  W6 terms at 375 light: a screen reader meets the level 2 heading Content that is not allowed between Acceptable use and Reporting a problem with a partner
@@ -572,6 +604,15 @@ PASS  W9 terms at 375 dark: axe-core finds no violations and nothing scrolls sid
 PASS  W9 terms at 1280 dark: the corrected words show
 PASS  W9 terms at 1280 dark: nothing on the page is still to be confirmed
 PASS  W9 terms at 1280 dark: axe-core finds no violations and nothing scrolls sideways with the corrected words on the page
+PASS  W12 home: nothing a visitor can read says coming soon
+PASS  W12 home: the answer to Does WeStreak work on Android? reads as approved
+PASS  W12 support: nothing a visitor can read says coming soon
+PASS  W12 support: the answer to My partner and I use different phones. reads as approved
+PASS  W12 privacy: nothing a visitor can read says coming soon
+PASS  W12 terms: nothing a visitor can read says coming soon
+PASS  W12 delete-account: nothing a visitor can read says coming soon
+PASS  W12 not-found: nothing a visitor can read says coming soon
+PASS  W12 invite: nothing a visitor can read says coming soon
 PASS  no request left the local server from any page (no fonts, trackers or CDNs)
 
 RESULT: PASS (0 failed)

@@ -55,21 +55,73 @@ async function newPage(opts, pageName = "other") {
   return { context, page };
 }
 
-// The top of the home page (W11): the App Store badge, its link big enough to tap and fully inside the viewport, the
-// Google Play line under it, and no waiting list form.
-async function checkHeroBadge(page, width, label) {
+// The part of each badge picture that is actually drawn, as it is shown on the page. Google's picture has clear space
+// built in, so the edges of the picture are not the edges of the badge.
+async function drawnBadges(page, selector) {
+  return page.evaluate((sel) => {
+    const out = [];
+    for (const img of document.querySelectorAll(sel)) {
+      const r = img.getBoundingClientRect();
+      const w = Math.round(r.width), h = Math.round(r.height);
+      if (!w || !h || !img.naturalWidth) { out.push({ alt: img.alt, drawn: 0, top: 0, left: 0, right: 0 }); continue; }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      let top = -1, bottom = -1, left = w, right = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (d[(y * w + x) * 4 + 3] <= 128) continue;
+          if (top < 0) top = y;
+          bottom = y;
+          if (x < left) left = x;
+          if (x > right) right = x;
+        }
+      }
+      out.push({ alt: img.alt, box: h, drawn: bottom - top + 1, top: Math.round(r.top + top), left: Math.round(r.left + left), right: Math.round(r.left + right + 1) });
+    }
+    return out;
+  }, selector);
+}
+
+// The top of the home page (W11 and W12): the App Store badge and then the Google Play badge, each link big enough to
+// tap and fully inside the viewport, the two badges lined up without overlapping, and no waiting list form.
+const HERO_BADGES = [["App Store", "https://apps.apple.com/app/id6823546023"], ["Google Play", "https://play.google.com/store/apps/details?id=com.westreak.app"]];
+async function checkHeroBadges(page, width, label) {
   const r = await page.evaluate(() => {
     const rect = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
-    const link = document.querySelector('.hero a[href="https://apps.apple.com/app/id6823546023"]');
-    const img = link && link.querySelector("img");
-    const soon = [...document.querySelectorAll(".hero p")].find((e) => e.innerText.trim() === "Coming soon to Google Play.");
-    return { link: link && rect(link), img: img && { ...rect(img), loaded: img.complete && img.naturalWidth > 0, shape: img.naturalWidth / img.naturalHeight },
-      soon: soon ? rect(soon) : null, list: document.querySelectorAll("#waiting-list, form, input").length };
+    const links = [...document.querySelectorAll(".hero a")].map((a) => {
+      const img = a.querySelector("img");
+      return { href: a.getAttribute("href"), target: a.getAttribute("target"), ...rect(a), img: img && { ...rect(img), loaded: img.complete && img.naturalWidth > 0, shape: img.naturalWidth / img.naturalHeight } };
+    });
+    return { links, text: document.querySelector(".hero").innerText, list: document.querySelectorAll("#waiting-list, form, input").length };
   });
   const inside = (b) => !!b && b.left >= 0 && b.right <= width && b.width > 0 && b.height > 0;
-  check(inside(r.link) && r.link.width >= 44 && r.link.height >= 44, `${label}: the App Store badge link is fully visible and at least 44 by 44`, JSON.stringify(r.link));
-  check(inside(r.img) && r.img.loaded && Math.abs(r.img.width / r.img.height / r.img.shape - 1) <= 0.02, `${label}: the App Store badge picture loads and keeps its shape`, JSON.stringify(r.img));
-  check(inside(r.soon) && !!r.link && r.soon.top >= r.link.bottom, `${label}: Coming soon to Google Play. shows under the badge`, JSON.stringify(r.soon));
+  check(JSON.stringify(r.links.map((l) => [l.href, l.target])) === JSON.stringify(HERO_BADGES.map(([, href]) => [href, null])),
+    `${label}: the hero has the App Store link and then the Google Play link, both opening in the same tab`, JSON.stringify(r.links.map((l) => l.href)));
+  for (const [store, href] of HERO_BADGES) {
+    const link = r.links.find((l) => l.href === href);
+    check(inside(link) && link.width >= 44 && link.height >= 44, `${label}: the ${store} badge link is fully visible and at least 44 by 44`, JSON.stringify(link));
+    const img = link && link.img;
+    check(inside(img) && img.loaded && Math.abs(img.width / img.height / img.shape - 1) <= 0.02, `${label}: the ${store} badge picture loads and keeps its shape`, JSON.stringify(img));
+  }
+  const [a, b] = r.links;
+  const apart = r.links.length === 2 && (a.right <= b.left || a.bottom <= b.top);
+  const drawn = await drawnBadges(page, ".hero a img");
+  const level = drawn.length === 2 && Math.abs(drawn[0].drawn - drawn[1].drawn) <= 2 && (Math.abs(drawn[0].top - drawn[1].top) <= 2 || Math.abs(drawn[0].left - drawn[1].left) <= 2);
+  check(apart && level, `${label}: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other`, JSON.stringify({ links: r.links.map((l) => [l.left, l.top, l.right, l.bottom]), drawn }));
+  const rings = await page.evaluate(() => [...document.querySelectorAll(".hero a")].map((e) => {
+    e.focus();
+    const s = getComputedStyle(e), b = e.getBoundingClientRect(), out = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+    const ring = { drawn: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2, left: b.left - out, right: b.right + out, top: b.top - out, bottom: b.bottom + out };
+    e.blur();
+    return ring;
+  }));
+  // The Google Play link comes second, so its ring must start to the right of the App Store badge or below it.
+  const clear = rings.length === 2 && (rings[1].left >= a.right || rings[1].top >= a.bottom);
+  check(clear && rings.every((g) => g.drawn && g.left >= 0 && g.right <= width), `${label}: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge`, JSON.stringify(rings));
+  check(!/coming soon/i.test(r.text), `${label}: nothing in the hero is called coming soon`, r.text);
   check(r.list === 0, `${label}: there is no waiting list section, form or input`, "found " + r.list);
 }
 
@@ -108,7 +160,7 @@ try {
         const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
         check(scrollW <= width, `${p.name} at ${width} ${scheme}: no sideways scrolling`, `scrollWidth ${scrollW}`);
         if (p.name === "home") {
-          await checkHeroBadge(page, width, `home at ${width} ${scheme}`);
+          await checkHeroBadges(page, width, `home at ${width} ${scheme}`);
           await checkNoCookiesOrStorage(context, page, `home at ${width} ${scheme}`);
         }
         await context.close();
@@ -128,7 +180,11 @@ try {
     {
       const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } }, p.name);
       await page.goto(BASE + p.path, { waitUntil: "networkidle" });
-      if (p.name === "home") check(await page.getByRole("link", { name: "Download on the App Store", exact: true }).count() === 1, "home: a screen reader hears one link named Download on the App Store, there before axe-core runs");
+      if (p.name === "home") {
+        for (const name of ["Download on the App Store", "Get it on Google Play"]) {
+          check(await page.getByRole("link", { name, exact: true }).count() === 1, `home: a screen reader hears one link named ${name}, there before axe-core runs`);
+        }
+      }
       await page.addScriptTag({ content: axeSource });
       const result = await page.evaluate(async () => {
         const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
@@ -168,7 +224,7 @@ try {
     log("SHOT  home-1280-zoom200-light.png");
     const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
     check(scrollW <= 640, "home at 200 percent zoom: no sideways scrolling", `scrollWidth ${scrollW}`);
-    await checkHeroBadge(page, 640, "home at 200 percent zoom");
+    await checkHeroBadges(page, 640, "home at 200 percent zoom");
     await context.close();
   }
 
@@ -207,7 +263,7 @@ try {
   }
 
   // 4b. the get-the-app invite page (W5): three steps, the copy button inside step 1, and one launch-day switch
-  // per store. Since W11 the page is published with the App Store on and Google Play off. To test the switch without
+  // per store. Since W12 the page is published with both stores on. To test the switch without
   // changing the page, the test serves its own copy of 404.html through page.route with the STORE_LIVE values set.
   {
     const INVITE = "/invite/Ab3dEf6hIj9kLm2n";
@@ -298,11 +354,11 @@ try {
       });
     }
 
-    // The page as it is published: the App Store on and Google Play off, on an iPhone, an Android phone and a desktop.
+    // The page as it is published: both stores on, on an iPhone, an Android phone and a desktop.
     const PUBLISHED = {
       iPhone: { badges: ["appStore"], soon: null },
-      Android: { badges: [], soon: STORE.googlePlay.soon },
-      desktop: { badges: ["appStore"], soon: STORE.googlePlay.soon },
+      Android: { badges: ["googlePlay"], soon: null },
+      desktop: { badges: ["appStore", "googlePlay"], soon: null },
     };
     for (const [name, opts] of Object.entries(DEVICES)) {
       const { context, page } = await openInvite(opts, null);
@@ -354,29 +410,8 @@ try {
           check(v.length === 0, `${label}: axe-core finds no violations with the badge showing`, JSON.stringify(v));
         }
         if (c.label === "both stores on" && name === "desktop") {
-          // The two badges must look the same height. Google's picture has clear space built in, so measure the
-          // part of each picture that is actually drawn, as it is shown on the page.
-          const drawn = await page.evaluate(() => {
-            const out = [];
-            for (const img of document.querySelectorAll("#invite a img")) {
-              const r = img.getBoundingClientRect();
-              const w = Math.round(r.width), h = Math.round(r.height);
-              if (!w || !h || !img.naturalWidth) { out.push({ alt: img.alt, drawn: 0, top: 0 }); continue; }
-              const c = document.createElement("canvas");
-              c.width = w; c.height = h;
-              const ctx = c.getContext("2d");
-              ctx.drawImage(img, 0, 0, w, h);
-              const d = ctx.getImageData(0, 0, w, h).data;
-              let top = -1, bottom = -1;
-              for (let y = 0; y < h; y++) {
-                let any = false;
-                for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] > 128) { any = true; break; } }
-                if (any) { if (top < 0) top = y; bottom = y; }
-              }
-              out.push({ alt: img.alt, box: h, drawn: bottom - top + 1, top: Math.round(r.top + top) });
-            }
-            return out;
-          });
+          // The two badges must look the same height.
+          const drawn = await drawnBadges(page, "#invite a img");
           const ok = drawn.length === 2 && drawn.every((d) => d.drawn >= 50 && d.drawn <= 58) && Math.abs(drawn[0].drawn - drawn[1].drawn) <= 2 && Math.abs(drawn[0].top - drawn[1].top) <= 2;
           check(ok, `${label}: the two badges are drawn the same height, about 54 pixels (${drawn.map((d) => d.alt + " " + d.drawn).join(", ")}), and line up`, JSON.stringify(drawn));
         }
@@ -439,6 +474,9 @@ try {
     log("TAB   home page keyboard order:");
     order.forEach((o, i) => log(`      ${i + 1}. ${o}`));
     check(order[0].startsWith('a "Skip to main content"'), "first Tab stop is the skip link");
+    const stops = HERO_BADGES.map(([, href]) => order.findIndex((o) => o.includes(` href=${href} `)));
+    check(stops[0] > 0 && stops[1] === stops[0] + 1 && stops.every((i) => order[i].includes("focusRing=true")),
+      "W12: Tab goes from the App Store badge straight to the Google Play badge, each with a visible focus ring", JSON.stringify(stops));
     check(order.slice(0, 12).every((o) => o === "body" || o.includes("focusRing=true")), "every Tab stop shows a visible focus ring");
     const small = order.filter((o) => { const m = o.match(/size=(\d+)x(\d+)/); return m && (Number(m[1]) < 48 || Number(m[2]) < 48) && !o.includes("Skip to main"); });
     check(small.length === 0, "every link and button in the Tab order is at least 48 by 48", small.join("; "));
@@ -720,6 +758,28 @@ try {
           await context.close();
         }
       }
+    }
+  }
+
+  // 6e. Android launch day (W12). On every page as a visitor sees it, nothing is called coming soon, and the two new
+  // answers show.
+  {
+    const ANSWERS = {
+      home: ["Does WeStreak work on Android?", "Yes. WeStreak is out now on iPhone and Android, and an iPhone and an Android phone can pair with each other."],
+      support: ["My partner and I use different phones.", "That's fine. WeStreak is out now on iPhone and Android, and the two can pair with each other."],
+    };
+    for (const p of PAGES) {
+      const { context, page } = await newPage({ viewport: { width: 375, height: 812 } }, p.name);
+      await page.goto(BASE + p.path, { waitUntil: "networkidle" });
+      const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+      check(text.length > 200 && !/coming soon/i.test(text), `W12 ${p.name}: nothing a visitor can read says coming soon`, text.slice(Math.max(0, text.search(/coming soon/i) - 40)).slice(0, 100));
+      if (ANSWERS[p.name]) {
+        const [question, answer] = ANSWERS[p.name];
+        const h = page.getByRole("heading", { name: question, level: 3, exact: true });
+        const got = (await h.count()) === 1 ? (await h.locator("+ p").innerText()).trim() : "";
+        check(got === answer, `W12 ${p.name}: the answer to ${question} reads as approved`, got);
+      }
+      await context.close();
     }
   }
 
