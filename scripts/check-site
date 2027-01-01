@@ -44,6 +44,11 @@ PAGES = {
         "title": "WeStreak: Couples Habit Tracker with One Shared Streak",
         "description": "WeStreak is a habit tracker for two. Share one grid and one streak with your partner or a friend, nudge each other, and pay once for both of you.",
     },
+    "habit-tracker-with-a-friend.html": {
+        "path": "/habit-tracker-with-a-friend",
+        "title": "Habit Tracker with a Friend: Share One Streak | WeStreak",
+        "description": "A habit tracker for you and one friend, gym buddy or partner. Pair up for free, tick off your habits and keep each other going. iPhone and Android.",
+    },
     "support.html": {
         "path": "/support",
         "title": "WeStreak Support: Help, Subscriptions and Accessibility",
@@ -73,7 +78,7 @@ PAGES = {
     },
 }
 
-SITEMAP_PATHS = ["/", "/support", "/privacy", "/terms", "/delete-account"]
+SITEMAP_PATHS = ["/", "/habit-tracker-with-a-friend", "/support", "/privacy", "/terms", "/delete-account"]
 
 FAQ = [
     ("Do we both need to pay?",
@@ -1450,9 +1455,130 @@ def check_w12_everywhere(parsed, texts):
     check(apps == [W5_BADGES[1][2]], "W12: every link to an app on Google Play goes to com.westreak.app and nothing else", str(apps))
 
 
+# ---------- quick wins for January 2027 (W13) ----------
+# Words from WESTREAK-website-copy-W13-quick-wins-2027-01-01.md, approved by Liam on 1 January 2027: what is free, near
+# the top of the home page; a line there about friends; a page about using WeStreak with a friend; its line in llms.txt.
+# Also Apple's Smart App Banner, one tag that Safari on iPhone reads, on the home page and the new page only.
+
+W13_FILE = "habit-tracker-with-a-friend.html"
+W13_PATH = "/habit-tracker-with-a-friend"
+W13_DATE = "2027-01-01"  # the home page and the new page carry this date in the sitemap, or a later one
+W13_FREE = "Free to track three habits and pair up. Premium opens your shared grid and streak, and one plan covers you both."
+W13_FRIEND = "Not a couple? Read about using WeStreak with a friend."
+W13_FRIEND_LINK = ("using WeStreak with a friend", W13_PATH)
+W13_LLMS = "Pages: Home, westreakapp.com. Using WeStreak with a friend, westreakapp.com/habit-tracker-with-a-friend. Support, westreakapp.com/support."
+W13_BANNER = "app-id=6823546023"
+W13_BANNER_PAGES = ["index.html", W13_FILE]
+# Everything in the new page's main, in order. The paragraph with no words is the one holding the two badges.
+W13_MAIN = [
+    ("h1", "A habit tracker to use with a friend"),
+    ("p", "Some habits are easier when someone is counting on you. WeStreak pairs you with one friend, gym buddy or partner. You both tick off your habits. Pairing is free. With Premium you share one grid and one streak, and you can nudge each other when one of you forgets."),
+    ("p", ""),
+    ("h2", "Who it is for"),
+    ("p", "Any two people who want to keep each other accountable. That could be two friends who both want to read more, gym buddies, a brother and sister, or a couple. You pair with one person at a time, so it stays between the two of you. There is no chat to keep up with."),
+    ("h2", "How to start"),
+    ("li", "Pick up to three habits, each with a reminder time if you want one."),
+    ("li", "Send your friend an invite link, or read out a six-character code."),
+    ("li", "They join from the WeStreak app, and you each tick off your habits every day."),
+    ("h2", "How the shared streak works"),
+    ("p", "Your shared streak grows on the days you both finish your habits. Every 14 days in a row together earns a streak save, up to three. A save covers a day when only one of you managed it. If one of you is ill or on holiday, take a break and pick up where you left off."),
+    ("h2", "What is free and what is Premium"),
+    ("p", "Free: track up to three habits on your own, pair with your friend, and see your shared side as a preview."),
+    ("p", "Premium: the shared grid and streak, saves, breaks, nudges and cheers, the weekly recap and more habits. It is \u00a36.99 a month, with a free week the first time, or \u00a349.99 a year. In the United States it is $6.99 a month or $49.99 a year. One plan covers you both, so only one of you pays."),
+    ("h2", "Do we need the same phone?"),
+    ("p", "No. WeStreak is on iPhone and Android, and an iPhone and an Android phone can pair with each other."),
+]
+
+
+def _badge_paragraphs(html):
+    return [norm(m) for m in re.findall(r'<p class="hero-cta">.*?</p>', html, re.S)]
+
+
+def _part(html, tag):
+    """One landmark's markup, without the mark that says which page you are on."""
+    m = re.search(r"<%s\b.*?</%s>" % (tag, tag), html, re.S)
+    return m.group(0).replace(' aria-current="page"', "") if m else None
+
+
+def _ld(root):
+    out = []
+    for s in root.find_all("script"):
+        if s.attrs.get("type") == "application/ld+json":
+            try:
+                out.append(json.loads(s.text()))
+            except json.JSONDecodeError:
+                out.append(None)
+    return out
+
+
+def check_w13_home(root, label):
+    vis = _doc_text(root)
+    cta = [p for p in root.find_all("p") if "hero-cta" in (p.attrs.get("class") or "").split()]
+    sibs = _elements(cta[0].parent) if len(cta) == 1 else []
+    after = sibs[sibs.index(cta[0]) + 1] if sibs and sibs.index(cta[0]) + 1 < len(sibs) else None
+    check(after is not None and after.tag == "p" and norm(after.text()) == W13_FREE and not _links(after) and vis.count(W13_FREE) == 1,
+          label + ": W13 change 1, the free and Premium line comes straight after the two badges, word for word", norm(after.text())[:160] if after is not None else "nothing follows the badges")
+    how = _section(root, "how-heading")
+    kids = _elements(how) if how is not None else []
+    last = kids[-1] if kids else None
+    check([k.tag for k in kids] == ["h2", "ol", "p"] and norm(last.text()) == W13_FRIEND and vis.count(W13_FRIEND) == 1,
+          label + ": W13 change 2, the friend line comes straight after the three steps, word for word", str([k.tag for k in kids]))
+    check(last is not None and last.tag == "p" and _links(last) == [W13_FRIEND_LINK],
+          label + ": W13 change 2, the words using WeStreak with a friend are the line's one link, to " + W13_PATH, str(_links(last)))
+
+
+def check_w13_page(root, html, label):
+    main = (root.find_all("main") or [Node("main", [], None)])[0]
+    got = [(n.tag, norm(n.text())) for n in main.walk() if re.fullmatch(r"h[1-6]|p|li", n.tag)]
+    wrong = [(i, g, w) for i, (g, w) in enumerate(zip(got, W13_MAIN)) if g != w]
+    check([g for g in got if g[0][0] == "h"] == [w for w in W13_MAIN if w[0][0] == "h"],
+          label + ": W13 change 3, one h1 and then the five h2 headings, in the approved order", str([g for g in got if g[0][0] == "h"]))
+    check(got == W13_MAIN and norm(main.text()) == norm(" ".join(t for _tag, t in W13_MAIN)),
+          label + ": W13 change 3, every sentence matches the words file, in order, with nothing added", "%d parts, first difference %s" % (len(got), str(wrong[:1])[:300]))
+    ols = main.find_all("ol")
+    start = _section(root, "start-heading")
+    check(len(ols) == 1 and start is not None and start.find_all("ol") == ols and len(_list_items(start)) == 3 and not main.find_all("ul"),
+          label + ": W13 change 3, How to start holds the page's one list, a numbered list of three")
+    heads = [(s.attrs.get("aria-labelledby"), [h.attrs.get("id") for h in s.find_all("h2")]) for s in main.find_all("section")]
+    check(len(heads) == 5 and all(i and [i] == ids for i, ids in heads), label + ": W13 change 3, each of the five sections is named by its own heading", str(heads))
+    home = _badge_paragraphs(read("index.html"))
+    mine = _badge_paragraphs(html)
+    check(len(mine) == 1 and mine == home, label + ": W13 change 3, the two badges use exactly the same markup as the home page", str(mine)[:300])
+    check([h for _t, h in _links(main)] == [b[2] for b in W5_BADGES],
+          label + ": W13 change 3, the only links in the main content are the App Store badge and then the Google Play badge", str(_links(main)))
+    support = read("support.html")
+    for tag in ("header", "footer"):
+        check(_part(html, tag) is not None and _part(html, tag) == _part(support, tag), label + ": W13 change 3, the " + tag + " is the same as the support page's")
+    check("aria-current" not in html, label + ": W13 change 3, no menu link claims to be the current page")
+    publisher = next((g.get("publisher") for d in _ld(parse(read("index.html")).root) if d for g in d.get("@graph", []) if g.get("@type") == "WebSite"), None)
+    want = [{"@context": "https://schema.org", "@type": "WebPage", "name": PAGES[W13_FILE]["title"], "url": SITE + W13_PATH, "publisher": publisher}]
+    check(publisher is not None and _ld(root) == want,
+          label + ": W13 change 3, its JSON-LD is one WebPage entry with the name, address and the home page's publisher, and no ratings or reviews", str(_ld(root))[:300])
+
+
+def check_w13_llms(llms):
+    check(llms.count(W13_LLMS) == 1, "llms.txt: W13 change 4, the Pages line lists the friend page straight after Home")
+
+
+def check_w13_everywhere(parsed, texts):
+    got = {}
+    for fname, p in parsed.items():
+        for head in p.root.find_all("head"):
+            got.update({fname: [m.attrs.get("content") for m in head.find_all("meta") if m.attrs.get("name") == "apple-itunes-app"]})
+    everywhere = {f: t.count("apple-itunes-app") for f, t in texts.items() if "apple-itunes-app" in t}
+    check({f: v for f, v in got.items() if v} == {f: [W13_BANNER] for f in W13_BANNER_PAGES} and everywhere == {f: 1 for f in W13_BANNER_PAGES},
+          "W13 change 5: the App Store banner tag, with app-id 6823546023, is in the head of the home page and the friend page, once each, and on no other page", str(everywhere))
+    stores = {f: sorted({h for _t, h in _links(parsed[f].root) if re.match(r"https?://(apps\.apple|itunes\.apple|play\.google)\.com", h or "")}) for f in W13_BANNER_PAGES if f in parsed}
+    check(stores == {f: sorted(b[2] for b in W5_BADGES) for f in W13_BANNER_PAGES},
+          "W13: on the home page and the friend page the store links go only to id6823546023 and com.westreak.app", str(stores))
+    dates = dict(re.findall(r"<loc>(.*?)</loc><lastmod>(\d{4}-\d{2}-\d{2})</lastmod>", texts.get("sitemap.xml", "")))
+    check(all(dates.get(SITE + p, "") >= W13_DATE for p in ("/", W13_PATH)),
+          "sitemap.xml: W13 change 6, the home page and the friend page are dated " + W13_DATE + " or later", str(dates))
+
+
 def check_no_em_dash():
     """No em dash in any page, llms.txt or site.webmanifest, as the character or written as a code. VoiceOver does not read them."""
-    files = sorted(f for f in os.listdir(ROOT) if f.endswith(".html")) + ["llms.txt", "site.webmanifest"]
+    files = sorted({f for f in os.listdir(ROOT) if f.endswith(".html")} | set(PAGES)) + ["llms.txt", "site.webmanifest"]
     where = []
     for f in files:
         if not os.path.isfile(os.path.join(ROOT, f)):
@@ -1469,7 +1595,7 @@ def check_no_em_dash():
 
 def main():
     html_files = sorted(f for f in os.listdir(ROOT) if f.endswith(".html")) if os.path.isdir(ROOT) else []
-    check(set(html_files) == set(PAGES), "the six HTML pages exist and no others",
+    check(set(html_files) == set(PAGES), "the seven HTML pages exist and no others",
           "found: " + ", ".join(html_files))
 
     titles, descs = [], []
@@ -1682,6 +1808,9 @@ def main():
         if fname == "index.html":
             check_w8_home(root, html, label)
             check_w12_home(p, html, label)
+            check_w13_home(root, label)
+        if fname == W13_FILE:
+            check_w13_page(root, html, label)
         if fname == "privacy.html":
             check_w8_privacy(root, html, label)
         if fname == "terms.html":
@@ -1759,9 +1888,10 @@ def main():
             text_files.append((extra, read(extra)))
     hits = []
     for fname, content in text_files:
-        # W5 and W11: the official App Store badge on the invite page and the home page carries Apple's own words as
-        # its alt text. That one attribute, once in each, is allowed; the phrase stays forbidden everywhere else.
-        if fname in ("404.html", "index.html") and content.count(W5_APP_STORE_ALT_ATTR) == 1:
+        # W5, W11 and W13: the official App Store badge on the invite page, the home page and the friend page carries
+        # Apple's own words as its alt text. That one attribute, once in each, is allowed; the phrase stays forbidden
+        # everywhere else.
+        if fname in ("404.html", "index.html", W13_FILE) and content.count(W5_APP_STORE_ALT_ATTR) == 1:
             content = content.replace(W5_APP_STORE_ALT_ATTR, "")
         for ph in FORBIDDEN_PHRASES:
             if ph.lower() in content.lower():
@@ -1785,6 +1915,9 @@ def main():
         check(False, "W12: every page is there to be checked")
     check_no_em_dash()
 
+    # W13: the App Store banner, the store links and the sitemap dates
+    check_w13_everywhere(parsed, dict(text_files))
+
     # llms.txt
     if os.path.isfile(os.path.join(ROOT, "llms.txt")):
         llms = read("llms.txt")
@@ -1801,6 +1934,7 @@ def main():
     if llms:
         check_w5_llms(llms)
         check_w12_llms(llms)
+        check_w13_llms(llms)
     for gone in W5_GONE:
         where = [f for f, content in all_text_for_phrases + [("llms.txt", llms)] if gone.lower() in norm(content).lower()]
         check(not where, "W5: no page and no llms.txt contains the words " + gone, ", ".join(where))
@@ -1817,7 +1951,7 @@ def main():
         sm = read("sitemap.xml")
         locs = re.findall(r"<loc>(.*?)</loc>", sm)
         want = [SITE + p for p in SITEMAP_PATHS]
-        check(locs == want, "sitemap.xml lists exactly the five pages at their extensionless addresses", str(locs))
+        check(locs == want, "sitemap.xml lists exactly the six pages at their extensionless addresses", str(locs))
         check(re.search(r"<lastmod>\d{4}-\d{2}-\d{2}</lastmod>", sm) is not None, "sitemap.xml has lastmod dates")
     else:
         check(False, "sitemap.xml exists")

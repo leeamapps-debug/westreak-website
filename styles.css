@@ -429,6 +429,9 @@ section h3 { margin-top: 1.75rem; }
   margin-bottom: 0.75rem;
 }
 .steps h3 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+/* The line under the steps: clear of the cards, with a link tall enough to tap. */
+.after-steps { margin-top: 1rem; }
+.after-steps a { display: inline-flex; align-items: center; min-height: 48px; }
 
 .features {
   list-style: none;

@@ -2,9 +2,11 @@
 // Usage: node scripts/browser-checks.mjs
 // Starts scripts/serve.mjs on its own port, then: screenshots of every page at 375 and 1280 wide in light
 // and dark, the home page at 200 percent zoom; the invite and not-found behaviour of 404.html; axe-core on
-// every page; the home page's Tab order; and what a screen reader would hear for key parts of each page.
+// every page; the home page's and the friend page's Tab order; and what a screen reader would hear for key parts of
+// each page.
 // Writes the screenshots and browser-checks.txt into Website/checks. Exits 0 on PASS, 1 on FAIL.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, join } from "node:path";
@@ -18,6 +20,7 @@ const PORT = 8788;
 const BASE = "http://127.0.0.1:" + PORT;
 const PAGES = [
   { name: "home", path: "/" },
+  { name: "habit-tracker-with-a-friend", path: "/habit-tracker-with-a-friend" },
   { name: "support", path: "/support" },
   { name: "privacy", path: "/privacy" },
   { name: "terms", path: "/terms" },
@@ -88,18 +91,19 @@ async function drawnBadges(page, selector) {
 // The top of the home page (W11 and W12): the App Store badge and then the Google Play badge, each link big enough to
 // tap and fully inside the viewport, the two badges lined up without overlapping, and no waiting list form.
 const HERO_BADGES = [["App Store", "https://apps.apple.com/app/id6823546023"], ["Google Play", "https://play.google.com/store/apps/details?id=com.westreak.app"]];
-async function checkHeroBadges(page, width, label) {
-  const r = await page.evaluate(() => {
+// W13: the friend page shows the same two badges, so the part of the page to look in is a setting.
+async function checkHeroBadges(page, width, label, scope = ".hero", where = "hero") {
+  const r = await page.evaluate((scope) => {
     const rect = (e) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
-    const links = [...document.querySelectorAll(".hero a")].map((a) => {
+    const links = [...document.querySelectorAll(scope + " a")].map((a) => {
       const img = a.querySelector("img");
       return { href: a.getAttribute("href"), target: a.getAttribute("target"), ...rect(a), img: img && { ...rect(img), loaded: img.complete && img.naturalWidth > 0, shape: img.naturalWidth / img.naturalHeight } };
     });
-    return { links, text: document.querySelector(".hero").innerText, list: document.querySelectorAll("#waiting-list, form, input").length };
-  });
+    return { links, text: document.querySelector(scope).innerText, list: document.querySelectorAll("#waiting-list, form, input").length };
+  }, scope);
   const inside = (b) => !!b && b.left >= 0 && b.right <= width && b.width > 0 && b.height > 0;
   check(JSON.stringify(r.links.map((l) => [l.href, l.target])) === JSON.stringify(HERO_BADGES.map(([, href]) => [href, null])),
-    `${label}: the hero has the App Store link and then the Google Play link, both opening in the same tab`, JSON.stringify(r.links.map((l) => l.href)));
+    `${label}: the ${where} has the App Store link and then the Google Play link, both opening in the same tab`, JSON.stringify(r.links.map((l) => l.href)));
   for (const [store, href] of HERO_BADGES) {
     const link = r.links.find((l) => l.href === href);
     check(inside(link) && link.width >= 44 && link.height >= 44, `${label}: the ${store} badge link is fully visible and at least 44 by 44`, JSON.stringify(link));
@@ -108,20 +112,20 @@ async function checkHeroBadges(page, width, label) {
   }
   const [a, b] = r.links;
   const apart = r.links.length === 2 && (a.right <= b.left || a.bottom <= b.top);
-  const drawn = await drawnBadges(page, ".hero a img");
+  const drawn = await drawnBadges(page, scope + " a img");
   const level = drawn.length === 2 && Math.abs(drawn[0].drawn - drawn[1].drawn) <= 2 && (Math.abs(drawn[0].top - drawn[1].top) <= 2 || Math.abs(drawn[0].left - drawn[1].left) <= 2);
   check(apart && level, `${label}: the two badges do not overlap, are drawn the same height, and line up side by side or one under the other`, JSON.stringify({ links: r.links.map((l) => [l.left, l.top, l.right, l.bottom]), drawn }));
-  const rings = await page.evaluate(() => [...document.querySelectorAll(".hero a")].map((e) => {
+  const rings = await page.evaluate((scope) => [...document.querySelectorAll(scope + " a")].map((e) => {
     e.focus();
     const s = getComputedStyle(e), b = e.getBoundingClientRect(), out = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
     const ring = { drawn: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2, left: b.left - out, right: b.right + out, top: b.top - out, bottom: b.bottom + out };
     e.blur();
     return ring;
-  }));
+  }), scope);
   // The Google Play link comes second, so its ring must start to the right of the App Store badge or below it.
   const clear = rings.length === 2 && (rings[1].left >= a.right || rings[1].top >= a.bottom);
   check(clear && rings.every((g) => g.drawn && g.left >= 0 && g.right <= width), `${label}: the focus ring round each badge is fully on the screen, and Google Play's does not cover the App Store badge`, JSON.stringify(rings));
-  check(!/coming soon/i.test(r.text), `${label}: nothing in the hero is called coming soon`, r.text);
+  check(!/coming soon/i.test(r.text), `${label}: nothing in the ${where} is called coming soon`, r.text);
   check(r.list === 0, `${label}: there is no waiting list section, form or input`, "found " + r.list);
 }
 
@@ -163,6 +167,10 @@ try {
           await checkHeroBadges(page, width, `home at ${width} ${scheme}`);
           await checkNoCookiesOrStorage(context, page, `home at ${width} ${scheme}`);
         }
+        if (p.name === "habit-tracker-with-a-friend" && resp.status() === 200) {
+          await checkHeroBadges(page, width, `friend page at ${width} ${scheme}`, "main", "main content");
+          await checkNoCookiesOrStorage(context, page, `friend page at ${width} ${scheme}`);
+        }
         await context.close();
       }
     }
@@ -180,9 +188,9 @@ try {
     {
       const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } }, p.name);
       await page.goto(BASE + p.path, { waitUntil: "networkidle" });
-      if (p.name === "home") {
+      if (p.name === "home" || p.name === "habit-tracker-with-a-friend") {
         for (const name of ["Download on the App Store", "Get it on Google Play"]) {
-          check(await page.getByRole("link", { name, exact: true }).count() === 1, `home: a screen reader hears one link named ${name}, there before axe-core runs`);
+          check(await page.getByRole("link", { name, exact: true }).count() === 1, `${p.name}: a screen reader hears one link named ${name}, there before axe-core runs`);
         }
       }
       await page.addScriptTag({ content: axeSource });
@@ -781,6 +789,158 @@ try {
       }
       await context.close();
     }
+  }
+
+  // 6f. quick wins for January 2027 (W13): what is free, near the top of the home page; the friend line and its link;
+  // the new page about using WeStreak with a friend; and Apple's App Store banner tag on those two pages only.
+  {
+    const FRIEND = "/habit-tracker-with-a-friend";
+    const FREE = "Free to track three habits and pair up. Premium opens your shared grid and streak, and one plan covers you both.";
+    const LINE = "Not a couple? Read about using WeStreak with a friend.";
+    const LINK = "using WeStreak with a friend";
+    const H1 = "A habit tracker to use with a friend";
+    const HEADINGS = [[1, H1], [2, "Who it is for"], [2, "How to start"], [2, "How the shared streak works"], [2, "What is free and what is Premium"], [2, "Do we need the same phone?"]];
+    const STEPS = ["Pick up to three habits, each with a reminder time if you want one.", "Send your friend an invite link, or read out a six-character code.", "They join from the WeStreak app, and you each tick off your habits every day."];
+    // The invite page as it was before W13. Update this only when the invite page is meant to change.
+    const INVITE_SHA256 = "3a3b33ec6b7f097cd759760675283fefe5d717432f09a53149a13266a6542b73";
+
+    // Any two pieces of text or pictures in main that cover each other, unless one holds the other.
+    const overlaps = (page) => page.evaluate(() => {
+      const parts = [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main img, main .grid-card")]
+        .filter((e) => e.matches(".grid-card") || !e.closest("[aria-hidden=true]"))
+        .map((e) => ({ e, r: e.getBoundingClientRect() })).filter((x) => x.r.width > 0 && x.r.height > 0);
+      const out = [];
+      for (let i = 0; i < parts.length; i++) {
+        for (let j = i + 1; j < parts.length; j++) {
+          const a = parts[i], b = parts[j];
+          if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+          const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          if (w > 1 && h > 1) out.push([a.e, b.e].map((e) => e.tagName + " " + (e.textContent || e.alt).trim().slice(0, 30)).join(" over "));
+        }
+      }
+      return out;
+    });
+    const axeRun = async (page) => {
+      await page.addScriptTag({ content: axeSource });
+      return page.evaluate(async () => {
+        const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+        return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.map((n) => n.target.join(" ")).slice(0, 5) }));
+      });
+    };
+
+    // 200 percent zoom is a 1280 window drawn at scale 2, so 640 CSS pixels wide.
+    const VIEWS = [["375 light", 375, 812, 1, "light"], ["375 dark", 375, 812, 1, "dark"], ["1280 light", 1280, 900, 1, "light"], ["1280 dark", 1280, 900, 1, "dark"], ["200 percent zoom", 640, 450, 2, "light"]];
+    for (const [at, width, height, deviceScaleFactor, colorScheme] of VIEWS) {
+      const view = { viewport: { width, height }, deviceScaleFactor, colorScheme };
+      {
+        const { context, page } = await newPage(view, "home");
+        await page.goto(BASE + "/", { waitUntil: "networkidle" });
+        await loadLazyImages(page);
+        const label = `W13 home at ${at}`;
+        const s = await page.evaluate(() => {
+          const norm = (e) => e ? e.innerText.replace(/\s+/g, " ").trim() : "";
+          const free = document.querySelector(".hero-cta + p"), line = document.querySelector("ol.steps + p");
+          const r = free && free.getBoundingClientRect();
+          return { free: norm(free), line: norm(line), inside: !!r && r.left >= 0 && r.right <= innerWidth && r.height > 0, wide: document.documentElement.scrollWidth };
+        });
+        check(s.free === FREE && s.inside, `${label}: the free and Premium line shows straight after the badges`, JSON.stringify(s));
+        check(s.line === LINE, `${label}: the friend line shows straight after the three steps`, s.line);
+        const over = await overlaps(page);
+        check(s.free === FREE && s.line === LINE && over.length === 0 && s.wide <= width, `${label}: with the new lines on the page nothing overlaps or scrolls sideways`, s.free ? JSON.stringify({ over, wide: s.wide }) : "the new lines are not on the page");
+        const v = await axeRun(page);
+        check(s.free === FREE && s.line === LINE && v.length === 0, `${label}: axe-core finds no violations with the new lines on the page`, s.free ? JSON.stringify(v) : "the new lines are not on the page");
+        await context.close();
+      }
+      {
+        const { context, page } = await newPage(view, "habit-tracker-with-a-friend");
+        const resp = await page.goto(BASE + FRIEND, { waitUntil: "networkidle" });
+        const there = resp.status() === 200;
+        const label = `W13 friend page at ${at}`;
+        const snap = await page.locator("main").ariaSnapshot();
+        const heard = [...snap.matchAll(/heading "(.*)" \[level=(\d)\]/g)].map((m) => [Number(m[2]), m[1]]);
+        check(there && JSON.stringify(heard) === JSON.stringify(HEADINGS), `${label}: a screen reader meets the main heading and then the five section headings in order`, JSON.stringify(heard));
+        const steps = await page.locator("section[aria-labelledby=start-heading] ol > li").allInnerTexts();
+        check(JSON.stringify(steps) === JSON.stringify(STEPS), `${label}: How to start shows a numbered list of three`, JSON.stringify(steps));
+        const over = await overlaps(page);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        check(there && over.length === 0 && wide <= width, `${label}: nothing overlaps or scrolls sideways`, there ? JSON.stringify({ over, wide }) : "the page is not there");
+        const v = await axeRun(page);
+        check(there && v.length === 0, `${label}: axe-core finds no violations`, there ? JSON.stringify(v) : "the page is not there");
+        if (width === 640 && there) {
+          await checkHeroBadges(page, 640, label, "main", "main content");
+          await page.screenshot({ path: join(OUT, "habit-tracker-with-a-friend-1280-zoom200-light.png"), fullPage: true });
+          log("SHOT  habit-tracker-with-a-friend-1280-zoom200-light.png");
+          log("TREE  habit-tracker-with-a-friend, all of the main content\n" + snap.split("\n").map((l) => "      " + l).join("\n"));
+        }
+        await context.close();
+      }
+    }
+
+    // The friend link works from the keyboard, and then Tab goes through the new page.
+    {
+      const { context, page } = await newPage({ viewport: { width: 1280, height: 900 } }, "home");
+      await page.goto(BASE + "/", { waitUntil: "networkidle" });
+      const link = page.getByRole("link", { name: LINK, exact: true });
+      let landed = "found " + (await link.count()) + " links";
+      if ((await link.count()) === 1) {
+        await link.focus();
+        await Promise.all([page.waitForURL("**" + FRIEND), page.keyboard.press("Enter")]);
+        landed = new URL(page.url()).pathname + " " + (await page.locator("h1:visible").innerText());
+      }
+      check(landed === FRIEND + " " + H1, "W13: pressing Return on the friend link on the home page opens the new page", landed);
+      await page.goto(BASE + FRIEND, { waitUntil: "networkidle" });
+      const WANT = ["Skip to main content", "WeStreak", "Home", "Support", "Download on the App Store", "Get it on Google Play", "Privacy policy", "Terms of use", "Support", "Delete account", "Leeam Applications", "info@leeamapplications.com"];
+      const order = [];
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press("Tab");
+        // The page scrolls smoothly to a link further down, so give it a moment to arrive. A link that never does fails below.
+        await page.waitForFunction(() => {
+          const e = document.activeElement;
+          if (!e || e === document.body) return true;
+          const r = e.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight;
+        }, null, { timeout: 3000 }).catch(() => {});
+        const d = await page.evaluate(() => {
+          const e = document.activeElement;
+          if (!e || e === document.body) return null;
+          const img = e.querySelector("img[alt]:not([alt=''])"), cs = getComputedStyle(e), r = e.getBoundingClientRect();
+          return { name: (e.textContent.trim() || (img ? img.alt : "")).replace(/\s+/g, " "), ring: cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2,
+            seen: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, w: Math.round(r.width), h: Math.round(r.height) };
+        });
+        if (!d) break;
+        order.push(d);
+      }
+      log("TAB   friend page keyboard order:");
+      order.forEach((o, i) => log(`      ${i + 1}. ${o.name} focusRing=${o.ring} onScreen=${o.seen} size=${o.w}x${o.h}`));
+      check(JSON.stringify(order.map((o) => o.name)) === JSON.stringify(WANT), "W13 friend page: Tab meets the skip link first, then the menu, the two badges and the footer, in that order", JSON.stringify(order.map((o) => o.name)));
+      const right = order.length === WANT.length;
+      check(right && order.every((o) => o.ring && o.seen), "W13 friend page: focus is always visible, with a ring, on the screen", JSON.stringify(order.filter((o) => !o.ring || !o.seen)));
+      check(right && order.slice(1).every((o) => o.w >= 48 && o.h >= 48), "W13 friend page: every link in the Tab order is at least 48 by 48", JSON.stringify(order.filter((o) => o.w < 48 || o.h < 48)));
+      await context.close();
+    }
+
+    // The banner tag, the store links and the invite page, as the server sends them.
+    {
+      const { context, page } = await newPage({ viewport: { width: 375, height: 812 } }, "banner");
+      const tags = {}, stores = {};
+      for (const p of PAGES) {
+        await page.goto(BASE + p.path);
+        const d = await page.evaluate(() => ({ tags: [...document.querySelectorAll("meta[name=apple-itunes-app]")].map((m) => (m.closest("head") ? "" : "not in head ") + m.content),
+          stores: [...document.querySelectorAll("a[href]")].map((a) => a.href).filter((h) => /(apps|itunes)\.apple\.com|play\.google\.com/.test(h)) }));
+        if (d.tags.length) tags[p.name] = d.tags;
+        if (p.name === "home" || p.path === FRIEND) stores[p.name] = d.stores;
+      }
+      check(JSON.stringify(tags) === JSON.stringify({ home: ["app-id=6823546023"], "habit-tracker-with-a-friend": ["app-id=6823546023"] }), "W13: the App Store banner tag is on the home page and the friend page and on no other, the invite page included", JSON.stringify(tags));
+      const both = HERO_BADGES.map(([, href]) => href);
+      check(JSON.stringify(stores) === JSON.stringify({ home: both, "habit-tracker-with-a-friend": both }), "W13: on those two pages the store links go only to id6823546023 and com.westreak.app", JSON.stringify(stores));
+      const body = await (await page.request.get(BASE + "/invite/Ab3dEf6hIj9kLm2n")).body();
+      const sha = createHash("sha256").update(body).digest("hex");
+      check(sha === INVITE_SHA256, "W13: the invite page is byte for byte what it was before W13", sha);
+      await context.close();
+    }
+    const left = externalRequests.filter((r) => r.page === "home" || r.page === "habit-tracker-with-a-friend" || r.page === "banner");
+    check(left.length === 0, "W13: no request leaves the site's own address from the home page or the friend page", JSON.stringify(left));
   }
 
   // 7. no external requests from any page. The home page's waiting list, the one exception, went in W11.
